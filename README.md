@@ -11,13 +11,31 @@ App web para cadastrar alunos, turmas, profissionais, entradas (mensalidades) e 
 ## Situação
 
 - [x] Passo 1: modelo de dados (`prisma/schema.prisma`) e regra do rateio (`src/lib/rateio.ts`). Detalhes em [docs/modelo-de-dados.md](docs/modelo-de-dados.md).
-- [ ] Passo 2: telas de cadastro com login
+- [x] Passo 2: telas de cadastro com login e papéis (administração, financeiro, professor)
 - [ ] Passo 3: relatório com rateio e PDF
 - [ ] Passo 4: publicar e testar
 
-## Rodar os testes
+## Quem acessa o quê
+
+| Papel | Acessa |
+|---|---|
+| Administração | Tudo, inclusive a tela **Acessos** (criar logins e definir papéis) |
+| Financeiro | Alunos, turmas, profissionais, entradas, saídas e relatório |
+| Professor | Só alunos e turmas (sem ver valores) |
+
+No primeiro uso, a tela de login oferece **Criar o primeiro acesso**, que vira a administração.
+
+## Rodar localmente
 
 ```bash
+cp .env.example .env   # e preencha DATABASE_URL e SESSION_SECRET
 npm install
+npx prisma migrate deploy
+npm run dev            # http://localhost:3000
 npm test
 ```
+
+## Publicar (Vercel)
+
+Variáveis de ambiente: `DATABASE_URL` (criada ao conectar o Neon) e `SESSION_SECRET`.
+O comando de build já aplica as migrações do banco.
