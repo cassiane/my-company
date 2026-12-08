@@ -4,18 +4,31 @@
   "private": true,
   "description": "App web para cadastro de alunos, turmas, profissionais, entradas (mensalidades) e saídas (despesas), com relatório de rateio",
   "scripts": {
+    "dev": "next dev",
+    "build": "prisma generate && prisma migrate deploy && next build",
+    "start": "next start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "prisma:validate": "prisma validate",
-    "prisma:generate": "prisma generate"
+    "db:migrate": "prisma migrate dev",
+    "db:studio": "prisma studio"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "prisma": "^6.1.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.0",
     "vitest": "^2.1.0"
   },
   "dependencies": {
-    "@prisma/client": "^6.1.0"
+    "@prisma/client": "^6.1.0",
+    "bcryptjs": "^3.0.3",
+    "jose": "^6.3.0",
+    "next": "^15.5.29",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
   }
 }

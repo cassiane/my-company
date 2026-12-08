@@ -11,12 +11,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Usuário que faz login no sistema (usado no passo 2).
+enum Papel {
+  ADMIN // acesso a tudo, inclusive gerenciar acessos
+  FINANCEIRO // alunos, turmas, profissionais, entradas, saídas e relatório
+  PROFESSOR // só alunos e turmas
+}
+
+// Pessoa que faz login no sistema.
 model Usuario {
   id        String   @id @default(cuid())
   nome      String
   email     String   @unique
   senhaHash String
+  papel     Papel    @default(PROFESSOR)
+  ativo     Boolean  @default(true)
   criadoEm  DateTime @default(now())
 }
 
@@ -46,7 +54,7 @@ model Turma {
   diasHorario    String? // ex.: "Seg e Qua, 18h–19h"
   ativa          Boolean       @default(true)
   profissionalId String?
-  profissional   Profissional? @relation(fields: [profissionalId], references: [id])
+  profissional   Profissional? @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
   alunos         Matricula[]
   entradas       Entrada[]
   criadoEm       DateTime      @default(now())
@@ -93,7 +101,7 @@ model Entrada {
   alunoId        String
   aluno          Aluno          @relation(fields: [alunoId], references: [id])
   turmaId        String?
-  turma          Turma?         @relation(fields: [turmaId], references: [id])
+  turma          Turma?         @relation(fields: [turmaId], references: [id], onDelete: SetNull)
   // Mês a que a mensalidade se refere (sempre dia 1). Ex.: 2026-12-01 = dez/2026.
   // O relatório filtra o período por este campo.
   competencia    DateTime       @db.Date
