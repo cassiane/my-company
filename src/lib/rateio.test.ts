@@ -139,16 +139,16 @@ describe("calcularRateio", () => {
 });
 
 describe("dentroDoPeriodo", () => {
-  it("inclui as datas inicial e final", () => {
-    expect(dentroDoPeriodo("2026-12-01", "2026-12-01", "2026-12-31")).toBe(true);
-    expect(dentroDoPeriodo("2026-12-31", "2026-12-01", "2026-12-31")).toBe(true);
-    expect(dentroDoPeriodo("2027-01-01", "2026-12-01", "2026-12-31")).toBe(false);
+  it("inclui o mês inicial e o final", () => {
+    expect(dentroDoPeriodo("2026-10", "2026-10", "2026-12")).toBe(true);
+    expect(dentroDoPeriodo("2026-12-31", "2026-10", "2026-12")).toBe(true);
+    expect(dentroDoPeriodo("2026-09-30", "2026-10", "2026-12")).toBe(false);
+    expect(dentroDoPeriodo("2027-01-01", "2026-10", "2026-12")).toBe(false);
   });
 
-  it("recusa período invertido", () => {
-    expect(() => dentroDoPeriodo("2026-12-10", "2026-12-31", "2026-12-01")).toThrow(
-      RateioErro,
-    );
+  it("recusa período invertido ou em formato errado", () => {
+    expect(() => dentroDoPeriodo("2026-11", "2026-12", "2026-10")).toThrow(RateioErro);
+    expect(() => dentroDoPeriodo("2026-11", "2026-13", "2026-12")).toThrow(RateioErro);
   });
 });
 

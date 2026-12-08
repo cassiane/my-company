@@ -2,9 +2,10 @@
  * Regra do relatório financeiro e do rateio.
  *
  * Regras combinadas:
- * - O relatório cobre um período (data inicial e final, inclusive).
- * - Entradas = mensalidades (filtradas pela data de pagamento).
- * - Saídas = despesas gerais (filtradas pela data da despesa).
+ * - O relatório cobre um período de meses (mês inicial e final, inclusive).
+ * - Entradas = mensalidades (filtradas pelo MÊS DE REFERÊNCIA).
+ * - Saídas = despesas gerais (filtradas pelo mês da data da despesa).
+ * - Os percentuais do rateio são digitados na hora de gerar o relatório.
  * - Saldo = total de entradas − total de saídas.
  * - O rateio é OPCIONAL e é calculado SOMENTE sobre o total de entradas
  *   (nunca sobre o saldo). Cada profissional selecionado recebe o seu
@@ -174,12 +175,22 @@ export function calcularRelatorio(input: {
   };
 }
 
-/** Verifica se uma data (AAAA-MM-DD) está dentro do período, inclusive. */
-export function dentroDoPeriodo(data: string, inicio: string, fim: string): boolean {
-  if (inicio > fim) {
-    throw new RateioErro("A data inicial deve ser anterior ou igual à data final.");
+const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/**
+ * Verifica se uma data (AAAA-MM-DD) ou mês (AAAA-MM) cai no período de meses
+ * informado (AAAA-MM a AAAA-MM, inclusive). Para entradas use o mês de
+ * referência; para saídas use a data da despesa.
+ */
+export function dentroDoPeriodo(data: string, mesInicio: string, mesFim: string): boolean {
+  if (!MES.test(mesInicio) || !MES.test(mesFim)) {
+    throw new RateioErro("Informe o período no formato AAAA-MM.");
   }
-  return data >= inicio && data <= fim;
+  if (mesInicio > mesFim) {
+    throw new RateioErro("O mês inicial deve ser anterior ou igual ao mês final.");
+  }
+  const mes = data.slice(0, 7);
+  return mes >= mesInicio && mes <= mesFim;
 }
 
 /** Formata centavos como moeda brasileira. Ex.: 123456 => "R$ 1.234,56" */

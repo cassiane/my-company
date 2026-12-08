@@ -65,18 +65,16 @@ model Matricula {
 }
 
 model Profissional {
-  id               String   @id @default(cuid())
-  nome             String
-  funcao           String? // ex.: "Professora", "Coordenador"
-  cpf              String?  @unique
-  telefone         String?
-  email            String?
-  ativo            Boolean  @default(true)
-  // Percentual sugerido no relatório de rateio (pode ser alterado na hora).
-  percentualPadrao Decimal? @db.Decimal(5, 2)
-  turmas           Turma[]
-  criadoEm         DateTime @default(now())
-  atualizadoEm     DateTime @updatedAt
+  id           String   @id @default(cuid())
+  nome         String
+  funcao       String? // ex.: "Professora", "Coordenador"
+  cpf          String?  @unique
+  telefone     String?
+  email        String?
+  ativo        Boolean  @default(true)
+  turmas       Turma[]
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
 }
 
 enum FormaPagamento {
@@ -97,8 +95,9 @@ model Entrada {
   turmaId        String?
   turma          Turma?         @relation(fields: [turmaId], references: [id])
   // Mês a que a mensalidade se refere (sempre dia 1). Ex.: 2026-12-01 = dez/2026.
+  // O relatório filtra o período por este campo.
   competencia    DateTime       @db.Date
-  // Data em que o dinheiro entrou. O relatório filtra o período por esta data.
+  // Data em que o dinheiro entrou (informativo).
   dataPagamento  DateTime       @db.Date
   valorCentavos  Int
   formaPagamento FormaPagamento @default(PIX)
@@ -106,7 +105,7 @@ model Entrada {
   criadoEm       DateTime       @default(now())
   atualizadoEm   DateTime       @updatedAt
 
-  @@index([dataPagamento])
+  @@index([competencia])
   @@index([alunoId, competencia])
 }
 
