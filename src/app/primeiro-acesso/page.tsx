@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import { db } from "@/lib/db";
 import { Formulario } from "@/components/Formulario";
+import { TelaLogin } from "@/components/TelaLogin";
 import { criarPrimeiroAcesso } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -8,29 +11,14 @@ export const dynamic = "force-dynamic";
 export default async function PrimeiroAcessoPage() {
   if ((await db.usuario.count()) > 0) redirect("/login");
   return (
-    <div className="tela-login">
-      <div className="cartao">
-        <h1>Primeiro acesso</h1>
-        <p className="dica">Este será o login da administração, com acesso a tudo.</p>
-        <Formulario acao={criarPrimeiroAcesso} botao="Criar e entrar">
-          <div className="campo">
-            <label htmlFor="nome">Seu nome</label>
-            <input id="nome" name="nome" type="text" required />
-          </div>
-          <div className="campo">
-            <label htmlFor="email">E-mail</label>
-            <input id="email" name="email" type="email" required />
-          </div>
-          <div className="campo">
-            <label htmlFor="senha">Senha (mínimo 8 caracteres)</label>
-            <input id="senha" name="senha" type="password" required minLength={8} />
-          </div>
-          <div className="campo">
-            <label htmlFor="confirmacao">Repita a senha</label>
-            <input id="confirmacao" name="confirmacao" type="password" required minLength={8} />
-          </div>
-        </Formulario>
-      </div>
-    </div>
+    <TelaLogin titulo="Primeiro acesso">
+      <Typography color="text.secondary" sx={{ mb: 2 }}>Este será o login da administração, com acesso a tudo.</Typography>
+      <Formulario acao={criarPrimeiroAcesso} botao="Criar e entrar">
+        <TextField id="nome" name="nome" label="Seu nome" required size="medium" />
+        <TextField id="email" name="email" type="email" label="E-mail" required size="medium" />
+        <TextField id="senha" name="senha" type="password" label="Senha (mínimo 8 caracteres)" required size="medium" slotProps={{ htmlInput: { minLength: 8 } }} />
+        <TextField id="confirmacao" name="confirmacao" type="password" label="Repita a senha" required size="medium" slotProps={{ htmlInput: { minLength: 8 } }} />
+      </Formulario>
+    </TelaLogin>
   );
 }

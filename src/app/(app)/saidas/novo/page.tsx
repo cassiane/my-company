@@ -1,6 +1,7 @@
 import { exigirFinanceiro } from "@/lib/sessao";
 import { mesAtual } from "@/lib/datas";
 import { Formulario } from "@/components/Formulario";
+import { Cabecalho, Cartao } from "@/components/ui";
 import { SaidaCampos } from "../SaidaCampos";
 import { criarSaida } from "../actions";
 import { categoriasUsadas } from "../categorias";
@@ -13,12 +14,12 @@ export default async function NovaSaidaPage({ searchParams }: { searchParams: Pr
   const dataInicial = mes && mes !== mesAtual() && /^\d{4}-\d{2}$/.test(mes) ? `${mes}-01` : hoje;
   return (
     <>
-      <h1>Nova despesa</h1>
-      <div className="cartao">
+      <Cabecalho titulo="Nova despesa" />
+      <Cartao>
         <Formulario acao={criarSaida}>
           <SaidaCampos categorias={await categoriasUsadas()} dataInicial={dataInicial} />
         </Formulario>
-      </div>
+      </Cartao>
     </>
   );
 }

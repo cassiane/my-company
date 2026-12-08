@@ -1,7 +1,15 @@
-import Link from "next/link";
 import type { Prisma } from "@prisma/client";
+import Button from "@mui/material/Button";
+import Grid from "@mui/material/Grid";
+import MenuItem from "@mui/material/MenuItem";
+import Paper from "@mui/material/Paper";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import Add from "@mui/icons-material/Add";
 import { db } from "@/lib/db";
 import { exigirUsuario } from "@/lib/sessao";
+import { Tabela } from "@/components/Tabela";
+import { BotaoLink, Cabecalho, LinkTexto, Situacao } from "@/components/ui";
 
 export default async function AlunosPage({
   searchParams,
@@ -28,54 +36,50 @@ export default async function AlunosPage({
 
   return (
     <>
-      <div className="cabecalho">
-        <h1>Alunos</h1>
-        <Link href="/alunos/novo" className="botao">Novo aluno</Link>
-      </div>
-      <form className="filtros">
-        <div className="campo">
-          <label htmlFor="busca">Buscar por nome</label>
-          <input id="busca" name="busca" type="search" defaultValue={busca} />
-        </div>
-        <div className="campo">
-          <label htmlFor="turma">Turma</label>
-          <select id="turma" name="turma" defaultValue={turma}>
-            <option value="">Todas</option>
-            {turmas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
-          </select>
-        </div>
-        <div className="campo">
-          <label htmlFor="situacao">Situação</label>
-          <select id="situacao" name="situacao" defaultValue={situacao}>
-            <option value="ativos">Ativos</option>
-            <option value="inativos">Inativos</option>
-            <option value="todos">Todos</option>
-          </select>
-        </div>
-        <button className="botao secundario" type="submit">Filtrar</button>
-      </form>
-      <div className="tabela-rolavel">
-        <table>
-          <thead>
-            <tr><th>Nome</th><th>Turmas</th><th>Responsável</th><th>Telefone</th><th>Situação</th></tr>
-          </thead>
-          <tbody>
-            {alunos.length === 0 && (
-              <tr><td colSpan={5} className="vazio">Nenhum aluno encontrado.</td></tr>
-            )}
-            {alunos.map((a) => (
-              <tr key={a.id}>
-                <td><Link href={`/alunos/${a.id}`}>{a.nome}</Link></td>
-                <td>{a.turmas.map((m) => m.turma.nome).join(", ")}</td>
-                <td>{a.responsavel}</td>
-                <td>{a.telefone}</td>
-                <td>{a.ativo ? <span className="etiqueta ok">Ativo</span> : <span className="etiqueta">Inativo</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="dica">{alunos.length} aluno(s)</p>
+      <Cabecalho titulo="Alunos">
+        <BotaoLink href="/alunos/novo" startIcon={<Add />}>Novo aluno</BotaoLink>
+      </Cabecalho>
+      <Paper component="form" sx={{ p: 2, mb: 2 }}>
+        <Grid container spacing={2} sx={{ alignItems: "center" }}>
+          <Grid size={{ xs: 12, md: 5 }}>
+            <TextField id="busca" name="busca" type="search" label="Buscar por nome" defaultValue={busca} />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <TextField select id="turma" name="turma" label="Turma" defaultValue={turma}>
+              <MenuItem value="">Todas</MenuItem>
+              {turmas.map((t) => <MenuItem key={t.id} value={t.id}>{t.nome}</MenuItem>)}
+            </TextField>
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+            <TextField select id="situacao" name="situacao" label="Situação" defaultValue={situacao}>
+              <MenuItem value="ativos">Ativos</MenuItem>
+              <MenuItem value="inativos">Inativos</MenuItem>
+              <MenuItem value="todos">Todos</MenuItem>
+            </TextField>
+          </Grid>
+          <Grid size={{ xs: 12, md: 2 }}>
+            <Button type="submit" variant="outlined" fullWidth>Filtrar</Button>
+          </Grid>
+        </Grid>
+      </Paper>
+      <Tabela
+        colunas={[
+          { titulo: "Nome" },
+          { titulo: "Turmas" },
+          { titulo: "Responsável", esconderNoCelular: true },
+          { titulo: "Telefone", esconderNoCelular: true },
+          { titulo: "Situação" },
+        ]}
+        vazio="Nenhum aluno encontrado."
+        linhas={alunos.map((a) => [
+          <LinkTexto key="n" href={`/alunos/${a.id}`}>{a.nome}</LinkTexto>,
+          a.turmas.map((m) => m.turma.nome).join(", "),
+          a.responsavel,
+          a.telefone,
+          <Situacao key="s" ativo={a.ativo} />,
+        ])}
+      />
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{alunos.length} aluno(s)</Typography>
     </>
   );
 }

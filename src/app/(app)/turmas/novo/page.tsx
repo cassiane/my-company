@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { exigirUsuario } from "@/lib/sessao";
 import { Formulario } from "@/components/Formulario";
+import { Cabecalho, Cartao } from "@/components/ui";
 import { TurmaCampos } from "../TurmaCampos";
 import { criarTurma } from "../actions";
 
@@ -12,12 +13,12 @@ export default async function NovaTurmaPage() {
   ]);
   return (
     <>
-      <h1>Nova turma</h1>
-      <div className="cartao">
+      <Cabecalho titulo="Nova turma" />
+      <Cartao>
         <Formulario acao={criarTurma}>
           <TurmaCampos profissionais={profissionais} alunos={alunos} />
         </Formulario>
-      </div>
+      </Cartao>
     </>
   );
 }

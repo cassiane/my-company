@@ -1,0 +1,106 @@
+import Alert from "@mui/material/Alert";
+import Grid from "@mui/material/Grid";
+import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import { db } from "@/lib/db";
+import { formatarPercentual } from "@/lib/percentual";
+import { formatarReais } from "@/lib/rateio";
+import { exigirFinanceiro } from "@/lib/sessao";
+import { Tabela } from "@/components/Tabela";
+import { Cabecalho } from "@/components/ui";
+import { BotaoPdf } from "./BotaoPdf";
+import { FiltroRelatorioForm } from "./FiltroRelatorio";
+import { lerFiltro, montarRelatorio, type Busca } from "./dados";
+
+function Numero({ rotulo, valor, negativo }: { rotulo: string; valor: string; negativo?: boolean }) {
+  return (
+    <Grid size={{ xs: 12, sm: 4 }}>
+      <Paper sx={{ p: 2, height: "100%" }}>
+        <Typography variant="body2" color="text.secondary">{rotulo}</Typography>
+        <Typography sx={{ fontSize: "1.5rem", fontWeight: 700, color: negativo ? "error.main" : undefined, overflowWrap: "anywhere" }}>{valor}</Typography>
+      </Paper>
+    </Grid>
+  );
+}
+
+export default async function RelatorioPage({ searchParams }: { searchParams: Promise<Busca> }) {
+  await exigirFinanceiro();
+  const busca = await searchParams;
+  const filtro = lerFiltro(busca);
+  const profissionais = await db.profissional.findMany({
+    where: { OR: [{ ativo: true }, { id: { in: filtro.selecionados } }] },
+    orderBy: { nome: "asc" },
+    select: { id: true, nome: true, funcao: true },
+  });
+  const gerado = Boolean(busca.de);
+  const { dados, erro } = gerado ? await montarRelatorio(filtro, profissionais) : {};
+  const r = dados?.resultado;
+
+  return (
+    <>
+      <Cabecalho titulo="Relatório" />
+      <FiltroRelatorioForm profissionais={profissionais} inicial={filtro} />
+
+      {erro && <Alert severity="error" sx={{ mt: 2 }}>{erro}</Alert>}
+
+      {dados && r && (
+        <Stack spacing={3} sx={{ mt: 3 }}>
+          <Cabecalho titulo={dados.periodo}>
+            <BotaoPdf dados={dados} />
+          </Cabecalho>
+
+          <Grid container spacing={2} sx={{ mt: "0 !important" }}>
+            <Numero rotulo="Total de entradas" valor={formatarReais(r.totalEntradasCentavos)} />
+            <Numero rotulo="Total de saídas" valor={formatarReais(r.totalSaidasCentavos)} />
+            <Numero rotulo="Saldo" valor={formatarReais(r.saldoCentavos)} negativo={r.saldoCentavos < 0} />
+          </Grid>
+
+          {r.rateio && (
+            <div>
+              <Typography variant="h3" component="h3" sx={{ mb: 1 }}>
+                Rateio <Typography component="span" variant="body2" color="text.secondary">(sobre o total de entradas)</Typography>
+              </Typography>
+              <Tabela
+                colunas={[{ titulo: "Profissional" }, { titulo: "%", direita: true }, { titulo: "Valor", direita: true }]}
+                vazio=""
+                linhas={[
+                  ...r.rateio.linhas.map((l) => [l.nome, formatarPercentual(l.percentual), formatarReais(l.valorCentavos)]),
+                  ...(r.rateio.percentualNaoRateado > 0
+                    ? [["Não rateado", formatarPercentual(r.rateio.percentualNaoRateado), formatarReais(r.rateio.naoRateadoCentavos)]]
+                    : []),
+                ]}
+                rodape={["Total de entradas", "100%", formatarReais(r.rateio.baseCentavos)]}
+              />
+            </div>
+          )}
+
+          <div>
+            <Typography variant="h3" component="h3" sx={{ mb: 1 }}>Entradas ({dados.entradas.length})</Typography>
+            <Tabela
+              colunas={[{ titulo: "Aluno" }, { titulo: "Turma", esconderNoCelular: true }, { titulo: "Mês ref." }, { titulo: "Valor", direita: true }]}
+              vazio="Nenhuma mensalidade no período."
+              linhas={dados.entradas.map((e) => [e.aluno, e.turma, e.competencia, formatarReais(e.valorCentavos)])}
+              rodape={["Total", "", "", formatarReais(r.totalEntradasCentavos)]}
+            />
+          </div>
+
+          <div>
+            <Typography variant="h3" component="h3" sx={{ mb: 1 }}>Saídas ({dados.saidas.length})</Typography>
+            {dados.saidasPorCategoria.length > 0 && (
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                Por categoria: {dados.saidasPorCategoria.map((c) => `${c.categoria} ${formatarReais(c.valorCentavos)}`).join(" · ")}
+              </Typography>
+            )}
+            <Tabela
+              colunas={[{ titulo: "Data" }, { titulo: "Descrição" }, { titulo: "Categoria", esconderNoCelular: true }, { titulo: "Valor", direita: true }]}
+              vazio="Nenhuma despesa no período."
+              linhas={dados.saidas.map((s) => [s.data, s.descricao, s.categoria, formatarReais(s.valorCentavos)])}
+              rodape={["Total", "", "", formatarReais(r.totalSaidasCentavos)]}
+            />
+          </div>
+        </Stack>
+      )}
+    </>
+  );
+}

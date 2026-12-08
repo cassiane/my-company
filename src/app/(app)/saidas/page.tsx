@@ -1,10 +1,12 @@
-import Link from "next/link";
+import Add from "@mui/icons-material/Add";
 import { db } from "@/lib/db";
 import { formatarData, formatarMes, inicioDoMesSeguinte, mesAtual, mesParaData } from "@/lib/datas";
 import { nomeFormaPagamento } from "@/lib/pagamento";
 import { formatarReais } from "@/lib/rateio";
 import { exigirFinanceiro } from "@/lib/sessao";
 import { FiltroMes } from "@/components/FiltroMes";
+import { Tabela } from "@/components/Tabela";
+import { BotaoLink, Cabecalho, LinkTexto } from "@/components/ui";
 
 export default async function SaidasPage({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   await exigirFinanceiro();
@@ -20,37 +22,28 @@ export default async function SaidasPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <div className="cabecalho">
-        <h1>Saídas (despesas)</h1>
-        <Link href={`/saidas/novo?mes=${mes}`} className="botao">Nova despesa</Link>
-      </div>
+      <Cabecalho titulo="Saídas (despesas)">
+        <BotaoLink href={`/saidas/novo?mes=${mes}`} startIcon={<Add />}>Nova despesa</BotaoLink>
+      </Cabecalho>
       <FiltroMes mes={mes} rotulo="Mês" />
-      <div className="tabela-rolavel">
-        <table>
-          <thead>
-            <tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Forma</th><th className="valor">Valor</th></tr>
-          </thead>
-          <tbody>
-            {saidas.length === 0 && (
-              <tr><td colSpan={5} className="vazio">Nenhuma despesa em {formatarMes(inicio)}.</td></tr>
-            )}
-            {saidas.map((s) => (
-              <tr key={s.id}>
-                <td>{formatarData(s.data)}</td>
-                <td><Link href={`/saidas/${s.id}`}>{s.descricao}</Link></td>
-                <td>{s.categoria}</td>
-                <td>{nomeFormaPagamento(s.formaPagamento)}</td>
-                <td className="valor">{formatarReais(s.valorCentavos)}</td>
-              </tr>
-            ))}
-          </tbody>
-          {saidas.length > 0 && (
-            <tfoot>
-              <tr><td colSpan={4}>Total de {formatarMes(inicio)} ({saidas.length})</td><td className="valor">{formatarReais(total)}</td></tr>
-            </tfoot>
-          )}
-        </table>
-      </div>
+      <Tabela
+        colunas={[
+          { titulo: "Data" },
+          { titulo: "Descrição" },
+          { titulo: "Categoria", esconderNoCelular: true },
+          { titulo: "Forma", esconderNoCelular: true },
+          { titulo: "Valor", direita: true },
+        ]}
+        vazio={`Nenhuma despesa em ${formatarMes(inicio)}.`}
+        linhas={saidas.map((s) => [
+          formatarData(s.data),
+          <LinkTexto key="d" href={`/saidas/${s.id}`}>{s.descricao}</LinkTexto>,
+          s.categoria,
+          nomeFormaPagamento(s.formaPagamento),
+          formatarReais(s.valorCentavos),
+        ])}
+        rodape={[`Total (${saidas.length})`, "", "", "", formatarReais(total)]}
+      />
     </>
   );
 }
