@@ -4,6 +4,7 @@ import { exigirUsuario } from "@/lib/sessao";
 import { veFinanceiro } from "@/lib/token";
 import { Formulario } from "@/components/Formulario";
 import { BotaoExcluir } from "@/components/BotaoExcluir";
+import { Cabecalho, Cartao } from "@/components/ui";
 import { AlunoCampos } from "../AlunoCampos";
 import { atualizarAluno, excluirAluno } from "../actions";
 
@@ -19,13 +20,12 @@ export default async function EditarAlunoPage({ params }: { params: Promise<{ id
 
   return (
     <>
-      <div className="cabecalho">
-        <h1>{aluno.nome}</h1>
+      <Cabecalho titulo={aluno.nome}>
         {usuario.papel === "ADMIN" && (
           <BotaoExcluir acao={excluirAluno.bind(null, id)} pergunta={`Excluir ${aluno.nome}?`} />
         )}
-      </div>
-      <div className="cartao">
+      </Cabecalho>
+      <Cartao>
         <Formulario acao={atualizarAluno.bind(null, id)}>
           <AlunoCampos
             aluno={aluno}
@@ -34,7 +34,7 @@ export default async function EditarAlunoPage({ params }: { params: Promise<{ id
             mostrarValor={veFinanceiro(usuario.papel)}
           />
         </Formulario>
-      </div>
+      </Cartao>
     </>
   );
 }

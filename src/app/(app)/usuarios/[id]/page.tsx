@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { exigirAdmin } from "@/lib/sessao";
 import { Formulario } from "@/components/Formulario";
+import { Cabecalho, Cartao } from "@/components/ui";
 import { UsuarioCampos } from "../UsuarioCampos";
 import { atualizarUsuario } from "../actions";
 
@@ -12,12 +13,12 @@ export default async function EditarUsuarioPage({ params }: { params: Promise<{ 
   if (!usuario) notFound();
   return (
     <>
-      <h1>{usuario.nome}</h1>
-      <div className="cartao">
+      <Cabecalho titulo={usuario.nome} />
+      <Cartao>
         <Formulario acao={atualizarUsuario.bind(null, id)}>
           <UsuarioCampos usuario={usuario} />
         </Formulario>
-      </div>
+      </Cartao>
     </>
   );
 }

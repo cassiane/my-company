@@ -1,4 +1,8 @@
 import type { Saida } from "@prisma/client";
+import Grid from "@mui/material/Grid";
+import InputAdornment from "@mui/material/InputAdornment";
+import MenuItem from "@mui/material/MenuItem";
+import TextField from "@mui/material/TextField";
 import { dataParaCampo } from "@/lib/datas";
 import { centavosParaCampo } from "@/lib/dinheiro";
 import { FORMAS_PAGAMENTO } from "@/lib/pagamento";
@@ -13,40 +17,46 @@ export function SaidaCampos({
   dataInicial?: string;
 }) {
   return (
-    <>
-      <div className="campo">
-        <label htmlFor="descricao">Descrição *</label>
-        <input id="descricao" name="descricao" type="text" required defaultValue={saida?.descricao} placeholder="Ex.: Aluguel de dezembro" />
-      </div>
-      <div className="linha">
-        <div className="campo">
-          <label htmlFor="categoria">Categoria</label>
-          <input id="categoria" name="categoria" type="text" list="categorias" defaultValue={saida?.categoria ?? ""} placeholder="Ex.: Aluguel" />
-          <datalist id="categorias">
-            {categorias.map((c) => <option key={c} value={c} />)}
-          </datalist>
-        </div>
-        <div className="campo">
-          <label htmlFor="data">Data *</label>
-          <input id="data" name="data" type="date" required defaultValue={saida ? dataParaCampo(saida.data) : dataInicial} />
-        </div>
-      </div>
-      <div className="linha">
-        <div className="campo">
-          <label htmlFor="valor">Valor (R$) *</label>
-          <input id="valor" name="valor" type="text" inputMode="decimal" required placeholder="500,00" defaultValue={centavosParaCampo(saida?.valorCentavos)} />
-        </div>
-        <div className="campo">
-          <label htmlFor="formaPagamento">Forma de pagamento</label>
-          <select id="formaPagamento" name="formaPagamento" defaultValue={saida?.formaPagamento ?? "PIX"}>
-            {FORMAS_PAGAMENTO.map((f) => <option key={f.valor} value={f.valor}>{f.nome}</option>)}
-          </select>
-        </div>
-      </div>
-      <div className="campo">
-        <label htmlFor="observacoes">Observações</label>
-        <textarea id="observacoes" name="observacoes" defaultValue={saida?.observacoes ?? ""} />
-      </div>
-    </>
+    <Grid container spacing={2}>
+      <Grid size={12}>
+        <TextField id="descricao" name="descricao" label="Descrição" required defaultValue={saida?.descricao} placeholder="Ex.: Aluguel de dezembro" />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField
+          id="categoria"
+          name="categoria"
+          label="Categoria"
+          defaultValue={saida?.categoria ?? ""}
+          placeholder="Ex.: Aluguel"
+          helperText={categorias.length ? "Digite uma nova ou escolha uma já usada." : undefined}
+          slotProps={{ htmlInput: { list: "categorias" } }}
+        />
+        <datalist id="categorias">
+          {categorias.map((c) => <option key={c} value={c} />)}
+        </datalist>
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField id="data" name="data" type="date" label="Data" required defaultValue={saida ? dataParaCampo(saida.data) : dataInicial} slotProps={{ inputLabel: { shrink: true } }} />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField
+          id="valor"
+          name="valor"
+          label="Valor"
+          required
+          placeholder="500,00"
+          defaultValue={centavosParaCampo(saida?.valorCentavos)}
+          slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
+        />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField select id="formaPagamento" name="formaPagamento" label="Forma de pagamento" defaultValue={saida?.formaPagamento ?? "PIX"}>
+          {FORMAS_PAGAMENTO.map((f) => <MenuItem key={f.valor} value={f.valor}>{f.nome}</MenuItem>)}
+        </TextField>
+      </Grid>
+      <Grid size={12}>
+        <TextField id="observacoes" name="observacoes" label="Observações" multiline minRows={2} defaultValue={saida?.observacoes ?? ""} />
+      </Grid>
+    </Grid>
   );
 }

@@ -4,6 +4,7 @@ import { dataParaCampo, dataParaMes } from "@/lib/datas";
 import { centavosParaCampo } from "@/lib/dinheiro";
 import { exigirFinanceiro } from "@/lib/sessao";
 import { Formulario } from "@/components/Formulario";
+import { Cabecalho, Cartao } from "@/components/ui";
 import { BotaoExcluir } from "@/components/BotaoExcluir";
 import { EntradaCampos } from "../EntradaCampos";
 import { atualizarEntrada, excluirEntrada } from "../actions";
@@ -17,11 +18,10 @@ export default async function EditarEntradaPage({ params }: { params: Promise<{ 
   const { alunos, turmas } = await opcoesEntrada(entrada.alunoId);
   return (
     <>
-      <div className="cabecalho">
-        <h1>Editar mensalidade</h1>
+      <Cabecalho titulo="Editar mensalidade">
         <BotaoExcluir acao={excluirEntrada.bind(null, id)} pergunta="Excluir esta mensalidade?" />
-      </div>
-      <div className="cartao">
+      </Cabecalho>
+      <Cartao>
         <Formulario acao={atualizarEntrada.bind(null, id)}>
           <EntradaCampos
             alunos={alunos}
@@ -37,7 +37,7 @@ export default async function EditarEntradaPage({ params }: { params: Promise<{ 
             }}
           />
         </Formulario>
-      </div>
+      </Cartao>
     </>
   );
 }

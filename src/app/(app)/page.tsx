@@ -1,5 +1,7 @@
-import Link from "next/link";
+import Grid from "@mui/material/Grid";
+import Typography from "@mui/material/Typography";
 import { db } from "@/lib/db";
+import { Indicador } from "@/components/ui";
 import { exigirUsuario } from "@/lib/sessao";
 import { formatarReais } from "@/lib/rateio";
 import { veFinanceiro } from "@/lib/token";
@@ -20,38 +22,22 @@ export default async function InicioPage() {
       db.entrada.aggregate({ _sum: { valorCentavos: true }, where: { competencia: inicio } }),
       db.saida.aggregate({ _sum: { valorCentavos: true }, where: { data: { gte: inicio, lt: fim } } }),
     ]);
-    financeiro = {
-      entradas: e._sum.valorCentavos ?? 0,
-      saidas: s._sum.valorCentavos ?? 0,
-      mes: formatarMes(inicio),
-    };
+    financeiro = { entradas: e._sum.valorCentavos ?? 0, saidas: s._sum.valorCentavos ?? 0, mes: formatarMes(inicio) };
   }
 
   return (
     <>
-      <h1>Olá, {usuario.nome.split(" ")[0]}</h1>
-      <div className="grade">
-        <Link href="/alunos" className="cartao">
-          <div className="numero">{alunos}</div>
-          <div className="rotulo">alunos ativos</div>
-        </Link>
-        <Link href="/turmas" className="cartao">
-          <div className="numero">{turmas}</div>
-          <div className="rotulo">turmas ativas</div>
-        </Link>
+      <Typography variant="h1" component="h1" sx={{ mb: 2 }}>Olá, {usuario.nome.split(" ")[0]}</Typography>
+      <Grid container spacing={2}>
+        <Indicador href="/alunos" valor={alunos} rotulo="alunos ativos" />
+        <Indicador href="/turmas" valor={turmas} rotulo="turmas ativas" />
         {financeiro && (
           <>
-            <Link href="/entradas" className="cartao">
-              <div className="numero">{formatarReais(financeiro.entradas)}</div>
-              <div className="rotulo">entradas de {financeiro.mes}</div>
-            </Link>
-            <Link href="/saidas" className="cartao">
-              <div className="numero">{formatarReais(financeiro.saidas)}</div>
-              <div className="rotulo">saídas de {financeiro.mes}</div>
-            </Link>
+            <Indicador href="/entradas" valor={formatarReais(financeiro.entradas)} rotulo={`entradas de ${financeiro.mes}`} />
+            <Indicador href="/saidas" valor={formatarReais(financeiro.saidas)} rotulo={`saídas de ${financeiro.mes}`} />
           </>
         )}
-      </div>
+      </Grid>
     </>
   );
 }
