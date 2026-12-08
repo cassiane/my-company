@@ -1,0 +1,21 @@
+{
+  "name": "cadastro-de-alunos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "App web para cadastro de alunos, turmas, profissionais, entradas (mensalidades) e saídas (despesas), com relatório de rateio",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "prisma:validate": "prisma validate",
+    "prisma:generate": "prisma generate"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "prisma": "^6.1.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.0"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.1.0"
+  }
+}

@@ -1,0 +1,126 @@
+// Modelo de dados do app "Cadastro de Alunos".
+// Valores em dinheiro são guardados em CENTAVOS (Int) para evitar erros de arredondamento.
+// Ex.: R$ 150,00 => 15000.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Usuário que faz login no sistema (usado no passo 2).
+model Usuario {
+  id        String   @id @default(cuid())
+  nome      String
+  email     String   @unique
+  senhaHash String
+  criadoEm  DateTime @default(now())
+}
+
+model Aluno {
+  id                  String      @id @default(cuid())
+  nome                String
+  dataNascimento      DateTime?   @db.Date
+  responsavel         String?
+  telefone            String?
+  email               String?
+  observacoes         String?
+  ativo               Boolean     @default(true)
+  // Valor padrão da mensalidade, para pré-preencher novas entradas.
+  mensalidadeCentavos Int?
+  turmas              Matricula[]
+  entradas            Entrada[]
+  criadoEm            DateTime    @default(now())
+  atualizadoEm        DateTime    @updatedAt
+
+  @@index([nome])
+}
+
+model Turma {
+  id             String        @id @default(cuid())
+  nome           String
+  descricao      String?
+  diasHorario    String? // ex.: "Seg e Qua, 18h–19h"
+  ativa          Boolean       @default(true)
+  profissionalId String?
+  profissional   Profissional? @relation(fields: [profissionalId], references: [id])
+  alunos         Matricula[]
+  entradas       Entrada[]
+  criadoEm       DateTime      @default(now())
+  atualizadoEm   DateTime      @updatedAt
+}
+
+// Liga alunos a turmas (um aluno pode estar em várias turmas).
+model Matricula {
+  alunoId    String
+  turmaId    String
+  aluno      Aluno    @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  turma      Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  dataInicio DateTime @default(now()) @db.Date
+
+  @@id([alunoId, turmaId])
+}
+
+model Profissional {
+  id               String   @id @default(cuid())
+  nome             String
+  funcao           String? // ex.: "Professora", "Coordenador"
+  cpf              String?  @unique
+  telefone         String?
+  email            String?
+  ativo            Boolean  @default(true)
+  // Percentual sugerido no relatório de rateio (pode ser alterado na hora).
+  percentualPadrao Decimal? @db.Decimal(5, 2)
+  turmas           Turma[]
+  criadoEm         DateTime @default(now())
+  atualizadoEm     DateTime @updatedAt
+}
+
+enum FormaPagamento {
+  DINHEIRO
+  PIX
+  CARTAO_CREDITO
+  CARTAO_DEBITO
+  TRANSFERENCIA
+  BOLETO
+  OUTRO
+}
+
+// Entrada = mensalidade recebida.
+model Entrada {
+  id             String         @id @default(cuid())
+  alunoId        String
+  aluno          Aluno          @relation(fields: [alunoId], references: [id])
+  turmaId        String?
+  turma          Turma?         @relation(fields: [turmaId], references: [id])
+  // Mês a que a mensalidade se refere (sempre dia 1). Ex.: 2026-12-01 = dez/2026.
+  competencia    DateTime       @db.Date
+  // Data em que o dinheiro entrou. O relatório filtra o período por esta data.
+  dataPagamento  DateTime       @db.Date
+  valorCentavos  Int
+  formaPagamento FormaPagamento @default(PIX)
+  observacoes    String?
+  criadoEm       DateTime       @default(now())
+  atualizadoEm   DateTime       @updatedAt
+
+  @@index([dataPagamento])
+  @@index([alunoId, competencia])
+}
+
+// Saída = despesa geral.
+model Saida {
+  id             String         @id @default(cuid())
+  descricao      String
+  categoria      String? // ex.: "Aluguel", "Material", "Energia"
+  data           DateTime       @db.Date
+  valorCentavos  Int
+  formaPagamento FormaPagamento @default(PIX)
+  observacoes    String?
+  criadoEm       DateTime       @default(now())
+  atualizadoEm   DateTime       @updatedAt
+
+  @@index([data])
+}
