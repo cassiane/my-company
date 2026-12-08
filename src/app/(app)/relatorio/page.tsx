@@ -67,7 +67,7 @@ export default async function RelatorioPage({ searchParams }: { searchParams: Pr
                 linhas={[
                   ...r.rateio.linhas.map((l) => [l.nome, formatarPercentual(l.percentual), formatarReais(l.valorCentavos)]),
                   ...(r.rateio.percentualNaoRateado > 0
-                    ? [["Não rateado", formatarPercentual(r.rateio.percentualNaoRateado), formatarReais(r.rateio.naoRateadoCentavos)]]
+                    ? [["Escola", formatarPercentual(r.rateio.percentualNaoRateado), formatarReais(r.rateio.naoRateadoCentavos)]]
                     : []),
                 ]}
                 rodape={["Total de entradas", "100%", formatarReais(r.rateio.baseCentavos)]}

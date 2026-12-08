@@ -103,7 +103,7 @@ export function FiltroRelatorioForm({
             <Alert severity={soma > 100 ? "error" : "info"} sx={{ mt: 1.5 }}>
               Soma: {fmt(soma)}%
               {soma > 100 && " (não pode passar de 100%)"}
-              {soma > 0 && soma < 100 && `. Os outros ${fmt(100 - soma)}% aparecem como "não rateado".`}
+              {soma > 0 && soma < 100 && `. Os outros ${fmt(100 - soma)}% ficam com a Escola.`}
             </Alert>
           </Box>
         )}

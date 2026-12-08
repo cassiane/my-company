@@ -66,7 +66,7 @@ export function BotaoPdf({ dados }: { dados: DadosRelatorio }) {
           body: [
             ...r.rateio.linhas.map((l) => [l.nome, formatarPercentual(l.percentual), formatarReais(l.valorCentavos)]),
             ...(r.rateio.naoRateadoCentavos > 0 || r.rateio.percentualNaoRateado > 0
-              ? [["Não rateado", formatarPercentual(r.rateio.percentualNaoRateado), formatarReais(r.rateio.naoRateadoCentavos)]]
+              ? [["Escola", formatarPercentual(r.rateio.percentualNaoRateado), formatarReais(r.rateio.naoRateadoCentavos)]]
               : []),
           ],
           foot: [["Total de entradas", "100%", formatarReais(r.rateio.baseCentavos)]],
