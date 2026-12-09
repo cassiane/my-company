@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { exigirUsuario } from "@/lib/sessao";
 import { Formulario } from "@/components/Formulario";
 import { BotaoExcluir } from "@/components/BotaoExcluir";
+import { Cabecalho, Cartao } from "@/components/ui";
 import { TurmaCampos } from "../TurmaCampos";
 import { atualizarTurma, excluirTurma } from "../actions";
 
@@ -27,17 +28,16 @@ export default async function EditarTurmaPage({ params }: { params: Promise<{ id
 
   return (
     <>
-      <div className="cabecalho">
-        <h1>{turma.nome}</h1>
+      <Cabecalho titulo={turma.nome}>
         {usuario.papel === "ADMIN" && (
           <BotaoExcluir acao={excluirTurma.bind(null, id)} pergunta={`Excluir a turma ${turma.nome}? Os alunos continuam cadastrados.`} />
         )}
-      </div>
-      <div className="cartao">
+      </Cabecalho>
+      <Cartao>
         <Formulario acao={atualizarTurma.bind(null, id)}>
           <TurmaCampos turma={turma} profissionais={profissionais} alunos={alunos} alunosDaTurma={doTurma} />
         </Formulario>
-      </div>
+      </Cartao>
     </>
   );
 }

@@ -11,7 +11,7 @@
  *   (nunca sobre o saldo). Cada profissional selecionado recebe o seu
  *   percentual sobre esse total.
  * - A soma dos percentuais pode ser até 100%. O que sobrar aparece como
- *   "não rateado".
+ *   "Escola" no relatório.
  *
  * Todos os valores são em centavos (inteiros), para que nenhum centavo se perca.
  * Percentuais aceitam até 2 casas decimais (ex.: 33,33%).

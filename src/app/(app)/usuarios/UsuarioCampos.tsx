@@ -1,43 +1,65 @@
 import type { Usuario } from "@prisma/client";
+import Checkbox from "@mui/material/Checkbox";
+import FormControl from "@mui/material/FormControl";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import FormLabel from "@mui/material/FormLabel";
+import Grid from "@mui/material/Grid";
+import Radio from "@mui/material/Radio";
+import RadioGroup from "@mui/material/RadioGroup";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import { PAPEIS } from "@/lib/usuarios";
 
 export function UsuarioCampos({ usuario }: { usuario?: Usuario }) {
   return (
-    <>
-      <div className="linha">
-        <div className="campo">
-          <label htmlFor="nome">Nome *</label>
-          <input id="nome" name="nome" type="text" required defaultValue={usuario?.nome} />
-        </div>
-        <div className="campo">
-          <label htmlFor="email">E-mail (usado no login) *</label>
-          <input id="email" name="email" type="email" required defaultValue={usuario?.email} />
-        </div>
-      </div>
-      <div className="campo">
-        <label>Papel *</label>
-        {PAPEIS.map((p) => (
-          <label key={p.valor} className="checagem">
-            <input type="radio" name="papel" value={p.valor} required defaultChecked={(usuario?.papel ?? "PROFESSOR") === p.valor} />
-            <span><strong>{p.nome}</strong>: <span className="dica">{p.descricao}</span></span>
-          </label>
-        ))}
-      </div>
-      <div className="linha">
-        <div className="campo">
-          <label htmlFor="senha">{usuario ? "Nova senha (deixe em branco para manter)" : "Senha inicial *"}</label>
-          <input id="senha" name="senha" type="password" minLength={8} required={!usuario} autoComplete="new-password" />
-        </div>
-        <div className="campo">
-          <label htmlFor="confirmacao">Repita a senha</label>
-          <input id="confirmacao" name="confirmacao" type="password" minLength={8} required={!usuario} autoComplete="new-password" />
-        </div>
-      </div>
+    <Grid container spacing={2}>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField id="nome" name="nome" label="Nome" required defaultValue={usuario?.nome} />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField id="email" name="email" type="email" label="E-mail (usado no login)" required defaultValue={usuario?.email} />
+      </Grid>
+      <Grid size={12}>
+        <FormControl>
+          <FormLabel id="papel-rotulo" sx={{ fontWeight: 600, color: "text.primary" }}>Papel</FormLabel>
+          <RadioGroup aria-labelledby="papel-rotulo" name="papel" defaultValue={usuario?.papel ?? "PROFESSOR"}>
+            {PAPEIS.map((p) => (
+              <FormControlLabel
+                key={p.valor}
+                value={p.valor}
+                control={<Radio />}
+                sx={{ alignItems: "flex-start", my: 0.5, "& .MuiRadio-root": { pt: 0.25 } }}
+                label={
+                  <span>
+                    <Typography component="span" sx={{ fontWeight: 600 }}>{p.nome}</Typography>
+                    <Typography component="span" variant="body2" color="text.secondary" sx={{ display: "block" }}>{p.descricao}</Typography>
+                  </span>
+                }
+              />
+            ))}
+          </RadioGroup>
+        </FormControl>
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField
+          id="senha"
+          name="senha"
+          type="password"
+          label={usuario ? "Nova senha (opcional)" : "Senha inicial"}
+          helperText={usuario ? "Deixe em branco para manter a atual." : "Mínimo de 8 caracteres."}
+          required={!usuario}
+          autoComplete="new-password"
+          slotProps={{ htmlInput: { minLength: 8 } }}
+        />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField id="confirmacao" name="confirmacao" type="password" label="Repita a senha" required={!usuario} autoComplete="new-password" slotProps={{ htmlInput: { minLength: 8 } }} />
+      </Grid>
       {usuario && (
-        <label className="checagem">
-          <input type="checkbox" name="ativo" defaultChecked={usuario.ativo} /> Acesso ativo (desmarque para bloquear o login)
-        </label>
+        <Grid size={12}>
+          <FormControlLabel control={<Checkbox name="ativo" defaultChecked={usuario.ativo} />} label="Acesso ativo (desmarque para bloquear o login)" />
+        </Grid>
       )}
-    </>
+    </Grid>
   );
 }

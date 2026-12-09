@@ -1,10 +1,12 @@
-import Link from "next/link";
+import Add from "@mui/icons-material/Add";
 import { db } from "@/lib/db";
 import { formatarData, formatarMes, mesAtual, mesParaData } from "@/lib/datas";
 import { nomeFormaPagamento } from "@/lib/pagamento";
 import { formatarReais } from "@/lib/rateio";
 import { exigirFinanceiro } from "@/lib/sessao";
 import { FiltroMes } from "@/components/FiltroMes";
+import { Tabela } from "@/components/Tabela";
+import { BotaoLink, Cabecalho, LinkTexto } from "@/components/ui";
 
 export default async function EntradasPage({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   await exigirFinanceiro();
@@ -21,37 +23,28 @@ export default async function EntradasPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <div className="cabecalho">
-        <h1>Entradas (mensalidades)</h1>
-        <Link href={`/entradas/novo?mes=${mes}`} className="botao">Nova mensalidade</Link>
-      </div>
+      <Cabecalho titulo="Entradas (mensalidades)">
+        <BotaoLink href={`/entradas/novo?mes=${mes}`} startIcon={<Add />}>Nova mensalidade</BotaoLink>
+      </Cabecalho>
       <FiltroMes mes={mes} rotulo="Mês de referência" />
-      <div className="tabela-rolavel">
-        <table>
-          <thead>
-            <tr><th>Aluno</th><th>Turma</th><th>Pago em</th><th>Forma</th><th className="valor">Valor</th></tr>
-          </thead>
-          <tbody>
-            {entradas.length === 0 && (
-              <tr><td colSpan={5} className="vazio">Nenhuma mensalidade de {formatarMes(competencia)}.</td></tr>
-            )}
-            {entradas.map((e) => (
-              <tr key={e.id}>
-                <td><Link href={`/entradas/${e.id}`}>{e.aluno.nome}</Link></td>
-                <td>{e.turma?.nome}</td>
-                <td>{formatarData(e.dataPagamento)}</td>
-                <td>{nomeFormaPagamento(e.formaPagamento)}</td>
-                <td className="valor">{formatarReais(e.valorCentavos)}</td>
-              </tr>
-            ))}
-          </tbody>
-          {entradas.length > 0 && (
-            <tfoot>
-              <tr><td colSpan={4}>Total de {formatarMes(competencia)} ({entradas.length})</td><td className="valor">{formatarReais(total)}</td></tr>
-            </tfoot>
-          )}
-        </table>
-      </div>
+      <Tabela
+        colunas={[
+          { titulo: "Aluno" },
+          { titulo: "Turma", esconderNoCelular: true },
+          { titulo: "Pago em", esconderNoCelular: true },
+          { titulo: "Forma", esconderNoCelular: true },
+          { titulo: "Valor", direita: true },
+        ]}
+        vazio={`Nenhuma mensalidade de ${formatarMes(competencia)}.`}
+        linhas={entradas.map((e) => [
+          <LinkTexto key="a" href={`/entradas/${e.id}`}>{e.aluno.nome}</LinkTexto>,
+          e.turma?.nome,
+          formatarData(e.dataPagamento),
+          nomeFormaPagamento(e.formaPagamento),
+          formatarReais(e.valorCentavos),
+        ])}
+        rodape={[`Total (${entradas.length})`, "", "", "", formatarReais(total)]}
+      />
     </>
   );
 }

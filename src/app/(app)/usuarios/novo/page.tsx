@@ -1,5 +1,6 @@
 import { exigirAdmin } from "@/lib/sessao";
 import { Formulario } from "@/components/Formulario";
+import { Cabecalho, Cartao } from "@/components/ui";
 import { UsuarioCampos } from "../UsuarioCampos";
 import { criarUsuario } from "../actions";
 
@@ -7,12 +8,12 @@ export default async function NovoUsuarioPage() {
   await exigirAdmin();
   return (
     <>
-      <h1>Novo acesso</h1>
-      <div className="cartao">
+      <Cabecalho titulo="Novo acesso" />
+      <Cartao>
         <Formulario acao={criarUsuario}>
           <UsuarioCampos />
         </Formulario>
-      </div>
+      </Cartao>
     </>
   );
 }

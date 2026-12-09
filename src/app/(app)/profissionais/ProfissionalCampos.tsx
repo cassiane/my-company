@@ -1,35 +1,30 @@
 import type { Profissional } from "@prisma/client";
+import Checkbox from "@mui/material/Checkbox";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import Grid from "@mui/material/Grid";
+import TextField from "@mui/material/TextField";
 
 export function ProfissionalCampos({ profissional }: { profissional?: Profissional }) {
   return (
-    <>
-      <div className="linha">
-        <div className="campo">
-          <label htmlFor="nome">Nome *</label>
-          <input id="nome" name="nome" type="text" required defaultValue={profissional?.nome} />
-        </div>
-        <div className="campo">
-          <label htmlFor="funcao">Função</label>
-          <input id="funcao" name="funcao" type="text" defaultValue={profissional?.funcao ?? ""} placeholder="Ex.: Professora" />
-        </div>
-      </div>
-      <div className="linha">
-        <div className="campo">
-          <label htmlFor="cpf">CPF</label>
-          <input id="cpf" name="cpf" type="text" defaultValue={profissional?.cpf ?? ""} />
-        </div>
-        <div className="campo">
-          <label htmlFor="telefone">Telefone</label>
-          <input id="telefone" name="telefone" type="text" defaultValue={profissional?.telefone ?? ""} />
-        </div>
-      </div>
-      <div className="campo">
-        <label htmlFor="email">E-mail</label>
-        <input id="email" name="email" type="email" defaultValue={profissional?.email ?? ""} />
-      </div>
-      <label className="checagem">
-        <input type="checkbox" name="ativo" defaultChecked={profissional?.ativo ?? true} /> Ativo
-      </label>
-    </>
+    <Grid container spacing={2}>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField id="nome" name="nome" label="Nome" required defaultValue={profissional?.nome} />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField id="funcao" name="funcao" label="Função" defaultValue={profissional?.funcao ?? ""} placeholder="Ex.: Professora" />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField id="cpf" name="cpf" label="CPF" defaultValue={profissional?.cpf ?? ""} slotProps={{ htmlInput: { inputMode: "numeric" } }} />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField id="telefone" name="telefone" label="Telefone" type="tel" defaultValue={profissional?.telefone ?? ""} />
+      </Grid>
+      <Grid size={12}>
+        <TextField id="email" name="email" type="email" label="E-mail" defaultValue={profissional?.email ?? ""} />
+      </Grid>
+      <Grid size={12}>
+        <FormControlLabel control={<Checkbox name="ativo" defaultChecked={profissional?.ativo ?? true} />} label="Ativo" />
+      </Grid>
+    </Grid>
   );
 }

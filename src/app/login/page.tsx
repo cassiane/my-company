@@ -1,6 +1,9 @@
-import Link from "next/link";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import { db } from "@/lib/db";
 import { Formulario } from "@/components/Formulario";
+import { TelaLogin } from "@/components/TelaLogin";
+import { BotaoLink } from "@/components/ui";
 import { entrar } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -8,27 +11,18 @@ export const dynamic = "force-dynamic";
 export default async function LoginPage() {
   const semUsuarios = (await db.usuario.count()) === 0;
   return (
-    <div className="tela-login">
-      <div className="cartao">
-        <h1>Cadastro de Alunos</h1>
-        {semUsuarios ? (
-          <p>
-            Ainda não há ninguém cadastrado.{" "}
-            <Link href="/primeiro-acesso">Criar o primeiro acesso (administração)</Link>
-          </p>
-        ) : (
-          <Formulario acao={entrar} botao="Entrar">
-            <div className="campo">
-              <label htmlFor="email">E-mail</label>
-              <input id="email" name="email" type="email" required autoComplete="username" />
-            </div>
-            <div className="campo">
-              <label htmlFor="senha">Senha</label>
-              <input id="senha" name="senha" type="password" required autoComplete="current-password" />
-            </div>
-          </Formulario>
-        )}
-      </div>
-    </div>
+    <TelaLogin titulo="Cadastro de Alunos">
+      {semUsuarios ? (
+        <>
+          <Typography sx={{ mb: 2 }}>Ainda não há ninguém cadastrado.</Typography>
+          <BotaoLink href="/primeiro-acesso" fullWidth>Criar o primeiro acesso (administração)</BotaoLink>
+        </>
+      ) : (
+        <Formulario acao={entrar} botao="Entrar">
+          <TextField id="email" name="email" type="email" label="E-mail" required autoComplete="username" size="medium" />
+          <TextField id="senha" name="senha" type="password" label="Senha" required autoComplete="current-password" size="medium" />
+        </Formulario>
+      )}
+    </TelaLogin>
   );
 }

@@ -1,4 +1,13 @@
 import type { Turma } from "@prisma/client";
+import Checkbox from "@mui/material/Checkbox";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import FormGroup from "@mui/material/FormGroup";
+import FormLabel from "@mui/material/FormLabel";
+import Grid from "@mui/material/Grid";
+import MenuItem from "@mui/material/MenuItem";
+import Paper from "@mui/material/Paper";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 
 export function TurmaCampos({
   turma,
@@ -12,46 +21,43 @@ export function TurmaCampos({
   alunosDaTurma?: string[];
 }) {
   return (
-    <>
-      <div className="campo">
-        <label htmlFor="nome">Nome *</label>
-        <input id="nome" name="nome" type="text" required defaultValue={turma?.nome} placeholder="Ex.: Ballet Infantil" />
-      </div>
-      <div className="linha">
-        <div className="campo">
-          <label htmlFor="diasHorario">Dias e horário</label>
-          <input id="diasHorario" name="diasHorario" type="text" defaultValue={turma?.diasHorario ?? ""} placeholder="Seg e Qua, 18h às 19h" />
-        </div>
-        <div className="campo">
-          <label htmlFor="profissionalId">Profissional responsável</label>
-          <select id="profissionalId" name="profissionalId" defaultValue={turma?.profissionalId ?? ""}>
-            <option value="">Nenhum</option>
-            {profissionais.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
-          </select>
-        </div>
-      </div>
-      <div className="campo">
-        <label htmlFor="descricao">Descrição</label>
-        <textarea id="descricao" name="descricao" defaultValue={turma?.descricao ?? ""} />
-      </div>
-      <div className="campo">
-        <label>Alunos da turma</label>
+    <Grid container spacing={2}>
+      <Grid size={12}>
+        <TextField id="nome" name="nome" label="Nome" required defaultValue={turma?.nome} placeholder="Ex.: Ballet Infantil" />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField id="diasHorario" name="diasHorario" label="Dias e horário" defaultValue={turma?.diasHorario ?? ""} placeholder="Seg e Qua, 18h às 19h" />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField select id="profissionalId" name="profissionalId" label="Profissional responsável" defaultValue={turma?.profissionalId ?? ""}>
+          <MenuItem value="">Nenhum</MenuItem>
+          {profissionais.map((p) => <MenuItem key={p.id} value={p.id}>{p.nome}</MenuItem>)}
+        </TextField>
+      </Grid>
+      <Grid size={12}>
+        <TextField id="descricao" name="descricao" label="Descrição" multiline minRows={2} defaultValue={turma?.descricao ?? ""} />
+      </Grid>
+      <Grid size={12}>
+        <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600, color: "text.primary" }}>Alunos da turma</FormLabel>
         {alunos.length === 0 ? (
-          <span className="dica">Nenhum aluno cadastrado ainda.</span>
+          <Typography variant="body2" color="text.secondary">Nenhum aluno cadastrado ainda.</Typography>
         ) : (
-          <div className="lista-checagem">
-            {alunos.map((a) => (
-              <label key={a.id} className="checagem">
-                <input type="checkbox" name="alunos" value={a.id} defaultChecked={alunosDaTurma.includes(a.id)} />
-                {a.nome}
-              </label>
-            ))}
-          </div>
+          <Paper sx={{ p: 1.5, maxHeight: 300, overflowY: "auto" }}>
+            <FormGroup sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
+              {alunos.map((a) => (
+                <FormControlLabel
+                  key={a.id}
+                  control={<Checkbox name="alunos" value={a.id} defaultChecked={alunosDaTurma.includes(a.id)} />}
+                  label={a.nome}
+                />
+              ))}
+            </FormGroup>
+          </Paper>
         )}
-      </div>
-      <label className="checagem">
-        <input type="checkbox" name="ativa" defaultChecked={turma?.ativa ?? true} /> Ativa
-      </label>
-    </>
+      </Grid>
+      <Grid size={12}>
+        <FormControlLabel control={<Checkbox name="ativa" defaultChecked={turma?.ativa ?? true} />} label="Ativa" />
+      </Grid>
+    </Grid>
   );
 }

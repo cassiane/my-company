@@ -1,4 +1,13 @@
 import type { Aluno } from "@prisma/client";
+import Checkbox from "@mui/material/Checkbox";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import FormGroup from "@mui/material/FormGroup";
+import FormLabel from "@mui/material/FormLabel";
+import Grid from "@mui/material/Grid";
+import InputAdornment from "@mui/material/InputAdornment";
+import Paper from "@mui/material/Paper";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import { dataParaCampo } from "@/lib/datas";
 import { centavosParaCampo } from "@/lib/dinheiro";
 
@@ -14,60 +23,59 @@ export function AlunoCampos({
   mostrarValor: boolean;
 }) {
   return (
-    <>
-      <div className="campo">
-        <label htmlFor="nome">Nome *</label>
-        <input id="nome" name="nome" type="text" required defaultValue={aluno?.nome} />
-      </div>
-      <div className="linha">
-        <div className="campo">
-          <label htmlFor="dataNascimento">Data de nascimento</label>
-          <input id="dataNascimento" name="dataNascimento" type="date" defaultValue={dataParaCampo(aluno?.dataNascimento)} />
-        </div>
-        <div className="campo">
-          <label htmlFor="responsavel">Responsável</label>
-          <input id="responsavel" name="responsavel" type="text" defaultValue={aluno?.responsavel ?? ""} />
-        </div>
-      </div>
-      <div className="linha">
-        <div className="campo">
-          <label htmlFor="telefone">Telefone</label>
-          <input id="telefone" name="telefone" type="text" defaultValue={aluno?.telefone ?? ""} />
-        </div>
-        <div className="campo">
-          <label htmlFor="email">E-mail</label>
-          <input id="email" name="email" type="email" defaultValue={aluno?.email ?? ""} />
-        </div>
-      </div>
+    <Grid container spacing={2}>
+      <Grid size={12}>
+        <TextField id="nome" name="nome" label="Nome" required defaultValue={aluno?.nome} />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField id="dataNascimento" name="dataNascimento" type="date" label="Data de nascimento" defaultValue={dataParaCampo(aluno?.dataNascimento)} slotProps={{ inputLabel: { shrink: true } }} />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField id="responsavel" name="responsavel" label="Responsável" defaultValue={aluno?.responsavel ?? ""} />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField id="telefone" name="telefone" label="Telefone" type="tel" defaultValue={aluno?.telefone ?? ""} />
+      </Grid>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField id="email" name="email" type="email" label="E-mail" defaultValue={aluno?.email ?? ""} />
+      </Grid>
       {mostrarValor && (
-        <div className="campo">
-          <label htmlFor="mensalidade">Valor da mensalidade (R$)</label>
-          <input id="mensalidade" name="mensalidade" type="text" inputMode="decimal" placeholder="150,00" defaultValue={centavosParaCampo(aluno?.mensalidadeCentavos)} />
-          <span className="dica">Já vem preenchido quando você lançar uma mensalidade deste aluno.</span>
-        </div>
+        <Grid size={{ xs: 12, sm: 6 }}>
+          <TextField
+            id="mensalidade"
+            name="mensalidade"
+            label="Valor da mensalidade"
+            placeholder="150,00"
+            defaultValue={centavosParaCampo(aluno?.mensalidadeCentavos)}
+            helperText="Já vem preenchido ao lançar uma mensalidade deste aluno."
+            slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
+          />
+        </Grid>
       )}
-      <div className="campo">
-        <label>Turmas</label>
+      <Grid size={12}>
+        <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600, color: "text.primary" }}>Turmas</FormLabel>
         {turmas.length === 0 ? (
-          <span className="dica">Nenhuma turma cadastrada ainda.</span>
+          <Typography variant="body2" color="text.secondary">Nenhuma turma cadastrada ainda.</Typography>
         ) : (
-          <div className="lista-checagem">
-            {turmas.map((t) => (
-              <label key={t.id} className="checagem">
-                <input type="checkbox" name="turmas" value={t.id} defaultChecked={turmasDoAluno.includes(t.id)} />
-                {t.nome}
-              </label>
-            ))}
-          </div>
+          <Paper sx={{ p: 1.5, maxHeight: 260, overflowY: "auto" }}>
+            <FormGroup sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
+              {turmas.map((t) => (
+                <FormControlLabel
+                  key={t.id}
+                  control={<Checkbox name="turmas" value={t.id} defaultChecked={turmasDoAluno.includes(t.id)} />}
+                  label={t.nome}
+                />
+              ))}
+            </FormGroup>
+          </Paper>
         )}
-      </div>
-      <div className="campo">
-        <label htmlFor="observacoes">Observações</label>
-        <textarea id="observacoes" name="observacoes" defaultValue={aluno?.observacoes ?? ""} />
-      </div>
-      <label className="checagem">
-        <input type="checkbox" name="ativo" defaultChecked={aluno?.ativo ?? true} /> Ativo
-      </label>
-    </>
+      </Grid>
+      <Grid size={12}>
+        <TextField id="observacoes" name="observacoes" label="Observações" multiline minRows={3} defaultValue={aluno?.observacoes ?? ""} />
+      </Grid>
+      <Grid size={12}>
+        <FormControlLabel control={<Checkbox name="ativo" defaultChecked={aluno?.ativo ?? true} />} label="Ativo" />
+      </Grid>
+    </Grid>
   );
 }

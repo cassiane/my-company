@@ -1,12 +1,15 @@
-import Link from "next/link";
+import Button from "@mui/material/Button";
+import MenuItem from "@mui/material/MenuItem";
+import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
+import TextField from "@mui/material/TextField";
+import Add from "@mui/icons-material/Add";
 import { db } from "@/lib/db";
 import { exigirUsuario } from "@/lib/sessao";
+import { Tabela } from "@/components/Tabela";
+import { BotaoLink, Cabecalho, LinkTexto, Situacao } from "@/components/ui";
 
-export default async function TurmasPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ situacao?: string }>;
-}) {
+export default async function TurmasPage({ searchParams }: { searchParams: Promise<{ situacao?: string }> }) {
   await exigirUsuario();
   const { situacao = "ativas" } = await searchParams;
   const turmas = await db.turma.findMany({
@@ -20,39 +23,37 @@ export default async function TurmasPage({
 
   return (
     <>
-      <div className="cabecalho">
-        <h1>Turmas</h1>
-        <Link href="/turmas/novo" className="botao">Nova turma</Link>
-      </div>
-      <form className="filtros">
-        <div className="campo">
-          <label htmlFor="situacao">Situação</label>
-          <select id="situacao" name="situacao" defaultValue={situacao}>
-            <option value="ativas">Ativas</option>
-            <option value="inativas">Inativas</option>
-            <option value="todas">Todas</option>
-          </select>
-        </div>
-        <button className="botao secundario" type="submit">Filtrar</button>
-      </form>
-      <div className="tabela-rolavel">
-        <table>
-          <thead>
-            <tr><th>Turma</th><th>Dias e horário</th><th>Profissional</th><th className="valor">Alunos ativos</th></tr>
-          </thead>
-          <tbody>
-            {turmas.length === 0 && <tr><td colSpan={4} className="vazio">Nenhuma turma encontrada.</td></tr>}
-            {turmas.map((t) => (
-              <tr key={t.id}>
-                <td><Link href={`/turmas/${t.id}`}>{t.nome}</Link>{!t.ativa && <> <span className="etiqueta">Inativa</span></>}</td>
-                <td>{t.diasHorario}</td>
-                <td>{t.profissional?.nome}</td>
-                <td className="valor"><Link href={`/alunos?turma=${t.id}`}>{t._count.alunos}</Link></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Cabecalho titulo="Turmas">
+        <BotaoLink href="/turmas/novo" startIcon={<Add />}>Nova turma</BotaoLink>
+      </Cabecalho>
+      <Paper component="form" sx={{ p: 2, mb: 2 }}>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+          <TextField select id="situacao" name="situacao" label="Situação" defaultValue={situacao} sx={{ maxWidth: { sm: 240 } }}>
+            <MenuItem value="ativas">Ativas</MenuItem>
+            <MenuItem value="inativas">Inativas</MenuItem>
+            <MenuItem value="todas">Todas</MenuItem>
+          </TextField>
+          <Button type="submit" variant="outlined">Filtrar</Button>
+        </Stack>
+      </Paper>
+      <Tabela
+        colunas={[
+          { titulo: "Turma" },
+          { titulo: "Dias e horário", esconderNoCelular: true },
+          { titulo: "Profissional", esconderNoCelular: true },
+          { titulo: "Alunos ativos", direita: true },
+        ]}
+        vazio="Nenhuma turma encontrada."
+        linhas={turmas.map((t) => [
+          <Stack key="n" direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+            <LinkTexto href={`/turmas/${t.id}`}>{t.nome}</LinkTexto>
+            {!t.ativa && <Situacao ativo={false} nao="Inativa" />}
+          </Stack>,
+          t.diasHorario,
+          t.profissional?.nome,
+          <LinkTexto key="q" href={`/alunos?turma=${t.id}`}>{t._count.alunos}</LinkTexto>,
+        ])}
+      />
     </>
   );
 }
