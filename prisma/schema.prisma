@@ -28,6 +28,8 @@ model Usuario {
   papel     Papel    @default(PROFESSOR)
   ativo     Boolean  @default(true)
   criadoEm  DateTime @default(now())
+  pedidos   Pedido[]
+  mensagens MensagemPedido[]
 }
 
 model Aluno {
@@ -132,4 +134,53 @@ model Saida {
   atualizadoEm   DateTime       @updatedAt
 
   @@index([data])
+}
+
+// ---------- Suporte: pedidos de correção ou melhoria ----------
+
+enum TipoPedido {
+  CORRECAO // algo não funciona como deveria
+  MELHORIA // ideia nova ou ajuste
+}
+
+// Colunas do quadro, na ordem em que o pedido anda.
+enum StatusPedido {
+  NOVO
+  AGUARDANDO_CONFIRMACAO
+  PARA_DESENVOLVIMENTO
+  EM_DESENVOLVIMENTO
+  EM_TESTES
+  PRONTO_PRODUCAO
+  EM_PRODUCAO
+  CANCELADO
+}
+
+model Pedido {
+  id           String           @id @default(cuid())
+  numero       Int              @unique @default(autoincrement())
+  tipo         TipoPedido
+  titulo       String
+  descricao    String
+  status       StatusPedido     @default(NOVO)
+  autorId      String
+  autor        Usuario          @relation(fields: [autorId], references: [id])
+  mensagens    MensagemPedido[]
+  criadoEm     DateTime         @default(now())
+  atualizadoEm DateTime         @updatedAt
+
+  @@index([status])
+  @@index([autorId])
+}
+
+// Mensagem do chat de um pedido. Sem autor = mensagem automática do sistema (ou, no futuro, da IA).
+model MensagemPedido {
+  id       String   @id @default(cuid())
+  pedidoId String
+  pedido   Pedido   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  autorId  String?
+  autor    Usuario? @relation(fields: [autorId], references: [id], onDelete: SetNull)
+  texto    String
+  criadoEm DateTime @default(now())
+
+  @@index([pedidoId, criadoEm])
 }

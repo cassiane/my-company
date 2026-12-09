@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatarData, formatarMes, inicioDoMesSeguinte, mesParaData, textoParaData } from "./datas";
+import { formatarData, formatarDataHora, formatarDiaLocal, formatarMes, inicioDoMesSeguinte, mesParaData, textoParaData } from "./datas";
 
 describe("datas", () => {
   it("lê datas e recusa inválidas", () => {
@@ -18,5 +18,13 @@ describe("datas", () => {
     expect(formatarData(d)).toBe("08/12/2026");
     expect(formatarMes(d)).toBe("dez/2026");
     expect(inicioDoMesSeguinte(d).toISOString()).toBe("2027-01-01T00:00:00.000Z");
+  });
+});
+
+describe("formatarDataHora", () => {
+  it("usa o horário de São Paulo", () => {
+    const d = new Date("2026-12-09T00:40:00Z"); // 21:40 do dia 8 em SP
+    expect(formatarDataHora(d)).toBe("08/12/2026 21:40");
+    expect(formatarDiaLocal(d)).toBe("08/12/2026");
   });
 });

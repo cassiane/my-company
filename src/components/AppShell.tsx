@@ -26,6 +26,7 @@ import TrendingDown from "@mui/icons-material/TrendingDown";
 import AssessmentOutlined from "@mui/icons-material/AssessmentOutlined";
 import ManageAccountsOutlined from "@mui/icons-material/ManageAccountsOutlined";
 import Logout from "@mui/icons-material/Logout";
+import SupportAgentOutlined from "@mui/icons-material/SupportAgentOutlined";
 
 const LARGURA_MENU = 232;
 
@@ -62,6 +63,7 @@ export function AppShell({
         ]
       : []),
     ...(admin ? [{ href: "/usuarios", texto: "Acessos", icone: <ManageAccountsOutlined /> }] : []),
+    { href: "/suporte", texto: "Suporte", icone: <SupportAgentOutlined /> },
   ];
 
   const ativo = (href: string) => (href === "/" ? caminho === "/" : caminho === href || caminho.startsWith(`${href}/`));

@@ -18,6 +18,16 @@ describe("podeAcessar", () => {
     expect(podeAcessar("FINANCEIRO", "/usuarios")).toBe(false);
   });
 
+  it("todos abrem pedidos de suporte, mas só admin vê o quadro", () => {
+    for (const papel of ["PROFESSOR", "FINANCEIRO"] as const) {
+      expect(podeAcessar(papel, "/suporte")).toBe(true);
+      expect(podeAcessar(papel, "/suporte/novo")).toBe(true);
+      expect(podeAcessar(papel, "/suporte/abc")).toBe(true);
+      expect(podeAcessar(papel, "/suporte/quadro")).toBe(false);
+    }
+    expect(podeAcessar("ADMIN", "/suporte/quadro")).toBe(true);
+  });
+
   it("admin vê tudo", () => {
     expect(podeAcessar("ADMIN", "/usuarios/1")).toBe(true);
     expect(podeAcessar("ADMIN", "/entradas")).toBe(true);
