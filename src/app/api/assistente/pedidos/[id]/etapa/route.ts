@@ -4,7 +4,8 @@ import { infoStatus, lerStatus } from "@/lib/suporte";
 
 /**
  * O assistente move o pedido no quadro. Corpo: { "etapa": "AGUARDANDO_CONFIRMACAO" }
- * "Em produção" fica só com a administração, que aprova a publicação.
+ * Desde 09/12/2026 (decisão da Cassine) o assistente também marca "Em produção"
+ * depois de publicar o que passou nos testes.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!(await assistenteAutorizado(req))) return naoAutorizado();
@@ -12,9 +13,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const corpo = (await req.json().catch(() => null)) as { etapa?: unknown } | null;
   const etapa = lerStatus(typeof corpo?.etapa === "string" ? corpo.etapa : "");
   if (!etapa) return Response.json({ erro: "Etapa inválida." }, { status: 400 });
-  if (etapa === "EM_PRODUCAO") {
-    return Response.json({ erro: "Só a administração marca um pedido como Em produção." }, { status: 403 });
-  }
   const pedido = await db.pedido.findUnique({ where: { id }, select: { status: true } });
   if (!pedido) return Response.json({ erro: "Pedido não encontrado." }, { status: 404 });
   if (pedido.status !== etapa) {
