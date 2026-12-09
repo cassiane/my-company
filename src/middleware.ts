@@ -6,6 +6,8 @@ const PUBLICAS = ["/login", "/primeiro-acesso"];
 export async function middleware(req: NextRequest) {
   const caminho = req.nextUrl.pathname;
   if (PUBLICAS.includes(caminho)) return NextResponse.next();
+  // O assistente usa a própria chave (conferida em cada rota), não o login.
+  if (caminho.startsWith("/api/assistente/")) return NextResponse.next();
 
   const sessao = await lerSessao(req.cookies.get(COOKIE_SESSAO)?.value);
   if (!sessao) return NextResponse.redirect(new URL("/login", req.url));

@@ -47,3 +47,26 @@ export function mesAtual(): string {
 export function inicioDoMesSeguinte(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
 }
+
+/** Momento (com hora) no fuso de São Paulo: "08/12/2026 21:40". */
+export function formatarDataHora(d: Date): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(d)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
+}
+
+/** Só o dia de um momento, no fuso de São Paulo: "08/12/2026". */
+export function formatarDiaLocal(d: Date): string {
+  return formatarDataHora(d).slice(0, 10);
+}
