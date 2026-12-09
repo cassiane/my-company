@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
  * Versão por link (GET) das ações do assistente, para a ferramenta da Vercel
  * que só abre links. Funciona SOMENTE no staging, atrás do login da Vercel.
  *   ?tipo=responder&id=<pedido>&texto=<mensagem>
- *   ?tipo=etapa&id=<pedido>&etapa=<ETAPA>   (nunca EM_PRODUCAO)
+ *   ?tipo=etapa&id=<pedido>&etapa=<ETAPA>
  */
 export async function GET(req: Request) {
   if (!portaoVercelNoTeste()) return naoAutorizado();
@@ -31,7 +31,6 @@ export async function GET(req: Request) {
   if (q.get("tipo") === "etapa") {
     const etapa = lerStatus(q.get("etapa") ?? "");
     if (!etapa) return Response.json({ erro: "Etapa inválida." }, { status: 400 });
-    if (etapa === "EM_PRODUCAO") return Response.json({ erro: "Só a administração marca Em produção." }, { status: 403 });
     if (pedido.status !== etapa) {
       await db.pedido.update({
         where: { id },
