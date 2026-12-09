@@ -16,13 +16,34 @@ import Typography from "@mui/material/Typography";
 import { CampoMes } from "@/components/CampoMes";
 import { lerPercentual } from "@/lib/percentual";
 
+const SEM_TURMA = "sem";
+
 export function FiltroRelatorioForm({
   profissionais,
+  turmas,
   inicial,
 }: {
   profissionais: { id: string; nome: string; funcao: string | null }[];
-  inicial: { de: string; ate: string; comRateio: boolean; selecionados: string[]; percentuais: Record<string, string> };
+  turmas: { id: string; nome: string; ativa: boolean }[];
+  inicial: {
+    de: string;
+    ate: string;
+    comRateio: boolean;
+    selecionados: string[];
+    percentuais: Record<string, string>;
+    turmas: string[];
+    filtrouTurmas: boolean;
+  };
 }) {
+  const opcoesTurma = [
+    ...turmas.map((t) => ({ id: t.id, nome: t.ativa ? t.nome : `${t.nome} (inativa)` })),
+    { id: SEM_TURMA, nome: "Sem turma" },
+  ];
+  const [turmasMarcadas, setTurmasMarcadas] = useState<string[]>(
+    inicial.filtrouTurmas ? inicial.turmas : opcoesTurma.map((o) => o.id),
+  );
+  const todasTurmas = opcoesTurma.every((o) => turmasMarcadas.includes(o.id));
+  const algumaTurma = opcoesTurma.some((o) => turmasMarcadas.includes(o.id));
   const [comRateio, setComRateio] = useState(inicial.comRateio);
   const [marcados, setMarcados] = useState<string[]>(inicial.selecionados);
   const [pcts, setPcts] = useState<Record<string, string>>(inicial.percentuais);
@@ -41,6 +62,49 @@ export function FiltroRelatorioForm({
             <CampoMes name="ate" rotulo="Mês de referência final" valorInicial={inicial.ate} />
           </Grid>
         </Grid>
+
+        <Box>
+          <input type="hidden" name="tf" value="1" />
+          <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Turmas no relatório</Typography>
+          <Paper sx={{ p: 1 }}>
+            <FormControlLabel
+              sx={{ px: 1, width: "100%", borderBottom: 1, borderColor: "divider", mr: 0 }}
+              control={
+                <Checkbox
+                  checked={todasTurmas}
+                  indeterminate={!todasTurmas && algumaTurma}
+                  onChange={(e) => setTurmasMarcadas(e.target.checked ? opcoesTurma.map((o) => o.id) : [])}
+                />
+              }
+              label={<Typography sx={{ fontWeight: 600 }}>Todas as turmas</Typography>}
+            />
+            <Grid container sx={{ px: 1 }}>
+              {opcoesTurma.map((o) => (
+                <Grid key={o.id} size={{ xs: 12, sm: 6, md: 4 }} sx={{ minWidth: 0 }}>
+                  <FormControlLabel
+                    sx={{ minWidth: 0, maxWidth: "100%", mr: 0 }}
+                    control={
+                      <Checkbox
+                        name="t"
+                        value={o.id}
+                        checked={turmasMarcadas.includes(o.id)}
+                        onChange={(e) =>
+                          setTurmasMarcadas(
+                            e.target.checked ? [...turmasMarcadas, o.id] : turmasMarcadas.filter((m) => m !== o.id),
+                          )
+                        }
+                      />
+                    }
+                    label={<Typography noWrap>{o.nome}</Typography>}
+                  />
+                </Grid>
+              ))}
+            </Grid>
+          </Paper>
+          {!algumaTurma && (
+            <Alert severity="warning" sx={{ mt: 1.5 }}>Marque ao menos uma turma.</Alert>
+          )}
+        </Box>
 
         <FormControlLabel
           control={<Switch name="rateio" value="1" checked={comRateio} onChange={(e) => setComRateio(e.target.checked)} />}
@@ -109,7 +173,7 @@ export function FiltroRelatorioForm({
         )}
 
         <div>
-          <Button type="submit" variant="contained" size="large" sx={{ width: { xs: "100%", sm: "auto" } }}>
+          <Button type="submit" variant="contained" size="large" disabled={!algumaTurma} sx={{ width: { xs: "100%", sm: "auto" } }}>
             Gerar relatório
           </Button>
         </div>
