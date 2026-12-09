@@ -3,12 +3,18 @@ import Add from "@mui/icons-material/Add";
 import { db } from "@/lib/db";
 import { exigirAdmin } from "@/lib/sessao";
 import { nomePapel } from "@/lib/usuarios";
+import { formatarDataHora } from "@/lib/datas";
+import { ChaveAssistente } from "./ChaveAssistente";
+import { desligarChaveAssistente, gerarChaveAssistente } from "./actions";
 import { Tabela } from "@/components/Tabela";
 import { BotaoLink, Cabecalho, LinkTexto, Situacao } from "@/components/ui";
 
 export default async function UsuariosPage() {
   await exigirAdmin();
-  const usuarios = await db.usuario.findMany({ orderBy: [{ ativo: "desc" }, { nome: "asc" }] });
+  const [usuarios, chave] = await Promise.all([
+    db.usuario.findMany({ orderBy: [{ ativo: "desc" }, { nome: "asc" }] }),
+    db.chaveAssistente.findFirst({ orderBy: { criadaEm: "desc" } }),
+  ]);
   return (
     <>
       <Cabecalho titulo="Acessos">
@@ -26,6 +32,19 @@ export default async function UsuariosPage() {
           nomePapel(u.papel),
           <Situacao key="s" ativo={u.ativo} nao="Bloqueado" />,
         ])}
+      />
+      <ChaveAssistente
+        gerar={gerarChaveAssistente}
+        desligar={desligarChaveAssistente}
+        ativa={
+          chave
+            ? {
+                criadaEm: formatarDataHora(chave.criadaEm),
+                criadaPor: chave.criadaPor,
+                usadaEm: chave.usadaEm ? formatarDataHora(chave.usadaEm) : null,
+              }
+            : null
+        }
       />
     </>
   );
