@@ -1,13 +1,10 @@
 import type { Turma } from "@prisma/client";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
-import FormGroup from "@mui/material/FormGroup";
-import FormLabel from "@mui/material/FormLabel";
 import Grid from "@mui/material/Grid";
 import MenuItem from "@mui/material/MenuItem";
-import Paper from "@mui/material/Paper";
 import TextField from "@mui/material/TextField";
-import Typography from "@mui/material/Typography";
+import { SeletorAlunos } from "./SeletorAlunos";
 
 export function TurmaCampos({
   turma,
@@ -38,22 +35,7 @@ export function TurmaCampos({
         <TextField id="descricao" name="descricao" label="Descrição" multiline minRows={2} defaultValue={turma?.descricao ?? ""} />
       </Grid>
       <Grid size={12}>
-        <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600, color: "text.primary" }}>Alunos da turma</FormLabel>
-        {alunos.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">Nenhum aluno cadastrado ainda.</Typography>
-        ) : (
-          <Paper sx={{ p: 1.5, maxHeight: 300, overflowY: "auto" }}>
-            <FormGroup sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
-              {alunos.map((a) => (
-                <FormControlLabel
-                  key={a.id}
-                  control={<Checkbox name="alunos" value={a.id} defaultChecked={alunosDaTurma.includes(a.id)} />}
-                  label={a.nome}
-                />
-              ))}
-            </FormGroup>
-          </Paper>
-        )}
+        <SeletorAlunos alunos={alunos} jaNaTurma={alunosDaTurma} />
       </Grid>
       <Grid size={12}>
         <FormControlLabel control={<Checkbox name="ativa" defaultChecked={turma?.ativa ?? true} />} label="Ativa" />
