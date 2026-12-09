@@ -68,9 +68,9 @@ export function AppShell({
 
   const menu = (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      <Toolbar>
-        <Typography variant="h6" sx={{ fontWeight: 700, fontSize: "1.05rem" }}>Cadastro de Alunos</Typography>
-      </Toolbar>
+      <Box component={NextLink} href="/" onClick={() => setAberto(false)} sx={{ display: "block", px: 2, py: 1.5 }}>
+        <Box component="img" src="/logo.png" alt="Passo a Passo – Escola de Dança e Ginástica" sx={{ display: "block", width: "100%", height: "auto" }} />
+      </Box>
       <Divider />
       <List sx={{ flex: 1 }}>
         {itens.map((i) => (
@@ -107,7 +107,9 @@ export function AppShell({
           <IconButton edge="start" onClick={() => setAberto(true)} aria-label="Abrir menu" sx={{ mr: 1 }}>
             <MenuIcon />
           </IconButton>
-          <Typography variant="h6" sx={{ fontWeight: 700, fontSize: "1.05rem" }} noWrap>Cadastro de Alunos</Typography>
+          <Box component={NextLink} href="/" sx={{ display: "flex", alignItems: "center", minWidth: 0 }}>
+            <Box component="img" src="/logo.png" alt="Passo a Passo – Escola de Dança e Ginástica" sx={{ display: "block", height: 44, width: "auto", maxWidth: "100%" }} />
+          </Box>
         </Toolbar>
       </AppBar>
 

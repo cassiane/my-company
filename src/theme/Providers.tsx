@@ -8,8 +8,11 @@ import { ptBR } from "@mui/material/locale";
 const theme = createTheme(
   {
     palette: {
-      primary: { main: "#2f6fed" },
-      background: { default: "#f6f7f9" },
+      // Cores do logo da Passo a Passo
+      primary: { main: "#6a2c91", dark: "#4f1972", light: "#9b6bb8", contrastText: "#ffffff" },
+      secondary: { main: "#c38bd2", dark: "#7b419c", contrastText: "#2b0d40" },
+      background: { default: "#f8f5fb" },
+      text: { primary: "#2b1d36", secondary: "#6f6678" },
     },
     shape: { borderRadius: 10 },
     typography: {
