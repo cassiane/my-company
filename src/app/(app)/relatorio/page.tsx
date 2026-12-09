@@ -33,14 +33,15 @@ export default async function RelatorioPage({ searchParams }: { searchParams: Pr
     orderBy: { nome: "asc" },
     select: { id: true, nome: true, funcao: true },
   });
+  const turmas = await db.turma.findMany({ orderBy: [{ ativa: "desc" }, { nome: "asc" }], select: { id: true, nome: true, ativa: true } });
   const gerado = Boolean(busca.de);
-  const { dados, erro } = gerado ? await montarRelatorio(filtro, profissionais) : {};
+  const { dados, erro } = gerado ? await montarRelatorio(filtro, profissionais, turmas) : {};
   const r = dados?.resultado;
 
   return (
     <>
       <Cabecalho titulo="Relatório" />
-      <FiltroRelatorioForm profissionais={profissionais} inicial={filtro} />
+      <FiltroRelatorioForm profissionais={profissionais} turmas={turmas} inicial={filtro} />
 
       {erro && <Alert severity="error" sx={{ mt: 2 }}>{erro}</Alert>}
 
@@ -49,6 +50,12 @@ export default async function RelatorioPage({ searchParams }: { searchParams: Pr
           <Cabecalho titulo={dados.periodo}>
             <BotaoPdf dados={dados} />
           </Cabecalho>
+
+          {dados.turmasEscolhidas && (
+            <Alert severity="info" sx={{ mt: "8px !important" }}>
+              Turmas no relatório: {dados.turmasEscolhidas.join(", ")}. As saídas são despesas gerais e aparecem completas.
+            </Alert>
+          )}
 
           <Grid container spacing={2} sx={{ mt: "0 !important" }}>
             <Numero rotulo="Total de entradas" valor={formatarReais(r.totalEntradasCentavos)} />
@@ -74,6 +81,16 @@ export default async function RelatorioPage({ searchParams }: { searchParams: Pr
               />
             </div>
           )}
+
+          <div>
+            <Typography variant="h3" component="h3" sx={{ mb: 1 }}>Entradas por turma</Typography>
+            <Tabela
+              colunas={[{ titulo: "Turma" }, { titulo: "Mensalidades", direita: true }, { titulo: "Valor", direita: true }]}
+              vazio="Nenhuma mensalidade no período."
+              linhas={dados.porTurma.map((t) => [t.turma, String(t.quantidade), formatarReais(t.valorCentavos)])}
+              rodape={["Total", String(dados.entradas.length), formatarReais(r.totalEntradasCentavos)]}
+            />
+          </div>
 
           <div>
             <Typography variant="h3" component="h3" sx={{ mb: 1 }}>Entradas ({dados.entradas.length})</Typography>

@@ -27,6 +27,11 @@ export function BotaoPdf({ dados }: { dados: DadosRelatorio }) {
       doc.setTextColor(90);
       doc.text(`Período (mês de referência): ${dados.periodo}`, margem, y);
       y += 13;
+      if (dados.turmasEscolhidas) {
+        const linhas = doc.splitTextToSize(`Turmas: ${dados.turmasEscolhidas.join(", ")} (saídas completas)`, 515);
+        doc.text(linhas, margem, y);
+        y += 13 * linhas.length;
+      }
       doc.text(`Gerado em ${new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}`, margem, y);
       doc.setTextColor(0);
       y += 10;
@@ -74,6 +79,17 @@ export function BotaoPdf({ dados }: { dados: DadosRelatorio }) {
         });
         y = continuar();
       }
+
+      titulo("Entradas por turma");
+      autoTable(doc, {
+        ...estilo,
+        startY: y,
+        head: [["Turma", "Mensalidades", "Valor"]],
+        body: dados.porTurma.map((t) => [t.turma, String(t.quantidade), formatarReais(t.valorCentavos)]),
+        foot: [["Total", String(dados.entradas.length), formatarReais(r.totalEntradasCentavos)]],
+        columnStyles: { 1: { halign: "right" }, 2: { halign: "right" } },
+      });
+      y = continuar();
 
       titulo(`Entradas (${dados.entradas.length})`);
       autoTable(doc, {

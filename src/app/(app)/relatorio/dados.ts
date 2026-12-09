@@ -24,7 +24,13 @@ export interface FiltroRelatorio {
   comRateio: boolean;
   selecionados: string[];
   percentuais: Record<string, string>;
+  /** Turmas marcadas ("sem" = entradas sem turma). Vazio = todas. */
+  turmas: string[];
+  /** true quando o formulário foi enviado com a lista de turmas. */
+  filtrouTurmas: boolean;
 }
+
+export const SEM_TURMA = "sem";
 
 export function lerFiltro(busca: Busca): FiltroRelatorio {
   const atual = mesAtual();
@@ -34,7 +40,7 @@ export function lerFiltro(busca: Busca): FiltroRelatorio {
   for (const [chave, valor] of Object.entries(busca)) {
     if (chave.startsWith("pct_")) percentuais[chave.slice(4)] = um(valor);
   }
-  return { de, ate, comRateio: um(busca.rateio) === "1", selecionados: varios(busca.p), percentuais };
+  return { de, ate, comRateio: um(busca.rateio) === "1", selecionados: varios(busca.p), percentuais, turmas: varios(busca.t), filtrouTurmas: um(busca.tf) === "1" };
 }
 
 export interface LinhaEntrada {
@@ -50,8 +56,17 @@ export interface LinhaSaida {
   valorCentavos: number;
 }
 
+export interface LinhaTurma {
+  turma: string;
+  quantidade: number;
+  valorCentavos: number;
+}
+
 export interface DadosRelatorio {
   periodo: string;
+  /** Nomes das turmas escolhidas, ou null quando são todas. */
+  turmasEscolhidas: string[] | null;
+  porTurma: LinhaTurma[];
   resultado: ResultadoRelatorio;
   entradas: LinhaEntrada[];
   saidas: LinhaSaida[];
@@ -61,6 +76,7 @@ export interface DadosRelatorio {
 export async function montarRelatorio(
   filtro: FiltroRelatorio,
   profissionais: { id: string; nome: string }[],
+  turmas: { id: string; nome: string }[],
 ): Promise<{ dados?: DadosRelatorio; erro?: string }> {
   if (filtro.de > filtro.ate) return { erro: "O mês inicial deve ser anterior ou igual ao mês final." };
 
@@ -77,11 +93,26 @@ export async function montarRelatorio(
     if (participantes.length === 0) return { erro: "Para mostrar o rateio, marque ao menos um profissional e informe o percentual." };
   }
 
+  // Turmas: sem filtro (ou com todas marcadas) entram todas as entradas.
+  const opcoes = [...turmas.map((t) => t.id), SEM_TURMA];
+  const marcadas = filtro.turmas.filter((t) => opcoes.includes(t));
+  if (filtro.filtrouTurmas && marcadas.length === 0) return { erro: "Marque ao menos uma turma." };
+  const todas = !filtro.filtrouTurmas || opcoes.every((o) => marcadas.includes(o));
+  const idsTurma = marcadas.filter((t) => t !== SEM_TURMA);
+  const filtroTurma = todas
+    ? {}
+    : {
+        OR: [
+          ...(idsTurma.length ? [{ turmaId: { in: idsTurma } }] : []),
+          ...(marcadas.includes(SEM_TURMA) ? [{ turmaId: null }] : []),
+        ],
+      };
+
   const inicio = mesParaData(filtro.de)!;
   const fimMes = mesParaData(filtro.ate)!;
   const [entradas, saidas] = await Promise.all([
     db.entrada.findMany({
-      where: { competencia: { gte: inicio, lte: fimMes } },
+      where: { competencia: { gte: inicio, lte: fimMes }, ...filtroTurma },
       orderBy: [{ competencia: "asc" }, { aluno: { nome: "asc" } }],
       include: { aluno: { select: { nome: true } }, turma: { select: { nome: true } } },
     }),
@@ -105,12 +136,27 @@ export async function montarRelatorio(
     porCategoria.set(c, (porCategoria.get(c) ?? 0) + s.valorCentavos);
   }
 
+  const porTurma = new Map<string, LinhaTurma>();
+  for (const e of entradas) {
+    const nome = e.turma?.nome ?? "Sem turma";
+    const linha = porTurma.get(nome) ?? { turma: nome, quantidade: 0, valorCentavos: 0 };
+    linha.quantidade += 1;
+    linha.valorCentavos += e.valorCentavos;
+    porTurma.set(nome, linha);
+  }
+
   const periodo =
     filtro.de === filtro.ate ? formatarMes(inicio) : `${formatarMes(inicio)} a ${formatarMes(fimMes)}`;
 
   return {
     dados: {
       periodo,
+      turmasEscolhidas: todas
+        ? null
+        : marcadas.map((t) => (t === SEM_TURMA ? "Sem turma" : turmas.find((x) => x.id === t)!.nome)),
+      porTurma: [...porTurma.values()].sort((a, b) =>
+        a.turma === "Sem turma" ? 1 : b.turma === "Sem turma" ? -1 : a.turma.localeCompare(b.turma, "pt-BR"),
+      ),
       resultado,
       entradas: entradas.map((e) => ({
         aluno: e.aluno.nome,
