@@ -13,6 +13,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import Search from "@mui/icons-material/Search";
 import { ordenarAlunos, paginaDeAlunos } from "@/lib/listaAlunos";
+import { SeloBeta } from "@/components/SeloBeta";
 
 /**
  * Escolha dos alunos da turma: pesquisa por nome e 5 por página.
@@ -38,7 +39,10 @@ export function SeletorAlunos({ alunos, jaNaTurma }: { alunos: { id: string; nom
   return (
     <>
       <Stack direction="row" sx={{ mb: 1, justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
-        <FormLabel component="legend" sx={{ fontWeight: 600, color: "text.primary" }}>Alunos da turma</FormLabel>
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+          <FormLabel component="legend" sx={{ fontWeight: 600, color: "text.primary" }}>Alunos da turma</FormLabel>
+          <SeloBeta novidade="pesquisaAlunosTurma" />
+        </Stack>
         <Typography variant="body2" color="text.secondary">
           {marcados.size === 1 ? "1 aluno marcado" : `${marcados.size} alunos marcados`}
         </Typography>
