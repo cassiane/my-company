@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { marcado, texto, type EstadoForm } from "@/lib/form";
 import { exigirAdmin } from "@/lib/sessao";
 import { lerPapel, validarSenha } from "@/lib/usuarios";
+import { novaChave, resumoChave } from "@/lib/chaveAssistente";
 
 export async function criarUsuario(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   await exigirAdmin();
@@ -53,4 +54,27 @@ export async function atualizarUsuario(id: string, _: EstadoForm, form: FormData
   await db.usuario.update({ where: { id }, data: { nome, email, papel, ativo, ...(senhaHash && { senhaHash }) } });
   revalidatePath("/usuarios");
   redirect("/usuarios");
+}
+
+export type EstadoChave = { chave?: string; erro?: string } | undefined;
+
+/** Gera uma nova chave do assistente (a anterior deixa de valer). Mostrada uma única vez. */
+export async function gerarChaveAssistente(): Promise<EstadoChave> {
+  const admin = await exigirAdmin();
+  const chave = novaChave();
+  const hash = await resumoChave(chave);
+  await db.$transaction([
+    db.chaveAssistente.deleteMany({}),
+    db.chaveAssistente.create({ data: { hash, criadaPor: admin.nome } }),
+  ]);
+  revalidatePath("/usuarios");
+  return { chave };
+}
+
+/** Desliga o assistente: nenhuma chave vale mais. */
+export async function desligarChaveAssistente(): Promise<EstadoChave> {
+  await exigirAdmin();
+  await db.chaveAssistente.deleteMany({});
+  revalidatePath("/usuarios");
+  return undefined;
 }

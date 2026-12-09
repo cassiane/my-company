@@ -9,6 +9,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import Send from "@mui/icons-material/Send";
+import SmartToyOutlined from "@mui/icons-material/SmartToyOutlined";
 import type { EstadoMensagem } from "../actions";
 
 export type MensagemTela = {
@@ -17,6 +18,7 @@ export type MensagemTela = {
   quando: string;
   autor: string | null;
   minha: boolean;
+  assistente: boolean;
 };
 
 export function Conversa({
@@ -60,11 +62,16 @@ export function Conversa({
                   px: 1.5,
                   py: 1,
                   borderRadius: 2,
-                  bgcolor: m.minha ? "primary.main" : "grey.100",
+                  bgcolor: m.minha ? "primary.main" : m.assistente ? "#f1e6f7" : "grey.100",
                   color: m.minha ? "primary.contrastText" : "text.primary",
                 }}
               >
-                {!m.minha && <Typography variant="caption" sx={{ fontWeight: 700, display: "block" }}>{m.autor}</Typography>}
+                {!m.minha && (
+                  <Typography variant="caption" sx={{ fontWeight: 700, display: "flex", alignItems: "center", gap: 0.5 }}>
+                    {m.assistente && <SmartToyOutlined sx={{ fontSize: 16 }} />}
+                    {m.autor}
+                  </Typography>
+                )}
                 <Typography variant="body2" sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{m.texto}</Typography>
                 <Typography variant="caption" sx={{ display: "block", textAlign: "right", opacity: 0.75, mt: 0.5 }}>{m.quando}</Typography>
               </Box>

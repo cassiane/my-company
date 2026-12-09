@@ -52,7 +52,8 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
             id: m.id,
             texto: m.texto,
             quando: formatarDataHora(m.criadoEm),
-            autor: m.autorId ? (m.autor?.nome ?? "Usuário removido") : null,
+            autor: m.doAssistente ? "Assistente" : m.autorId ? (m.autor?.nome ?? "Usuário removido") : null,
+            assistente: m.doAssistente,
             minha: m.autorId === usuario.usuarioId,
           }))}
         />

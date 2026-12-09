@@ -21,13 +21,13 @@ enum Papel {
 
 // Pessoa que faz login no sistema.
 model Usuario {
-  id        String   @id @default(cuid())
+  id        String           @id @default(cuid())
   nome      String
-  email     String   @unique
+  email     String           @unique
   senhaHash String
-  papel     Papel    @default(PROFESSOR)
-  ativo     Boolean  @default(true)
-  criadoEm  DateTime @default(now())
+  papel     Papel            @default(PROFESSOR)
+  ativo     Boolean          @default(true)
+  criadoEm  DateTime         @default(now())
   pedidos   Pedido[]
   mensagens MensagemPedido[]
 }
@@ -174,13 +174,25 @@ model Pedido {
 
 // Mensagem do chat de um pedido. Sem autor = mensagem automática do sistema (ou, no futuro, da IA).
 model MensagemPedido {
-  id       String   @id @default(cuid())
-  pedidoId String
-  pedido   Pedido   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
-  autorId  String?
-  autor    Usuario? @relation(fields: [autorId], references: [id], onDelete: SetNull)
-  texto    String
-  criadoEm DateTime @default(now())
+  id           String   @id @default(cuid())
+  pedidoId     String
+  pedido       Pedido   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  autorId      String?
+  autor        Usuario? @relation(fields: [autorId], references: [id], onDelete: SetNull)
+  // true = escrita pelo assistente (IA) usando a chave do assistente.
+  doAssistente Boolean  @default(false)
+  texto        String
+  criadoEm     DateTime @default(now())
 
   @@index([pedidoId, criadoEm])
+}
+
+// Chave que deixa o assistente (IA) ler os pedidos de suporte e responder no chat.
+// Guardamos só o resumo (SHA-256); a chave aparece uma única vez para a administração.
+model ChaveAssistente {
+  id        String    @id @default(cuid())
+  hash      String    @unique
+  criadaEm  DateTime  @default(now())
+  criadaPor String
+  usadaEm   DateTime?
 }
