@@ -20,8 +20,24 @@ export function BotaoPdf({ dados }: { dados: DadosRelatorio }) {
       const r = dados.resultado;
       let y = margem;
 
+      try {
+        const resp = await fetch("/logo.png");
+        const blob = await resp.blob();
+        const url = await new Promise<string>((ok, erro) => {
+          const leitor = new FileReader();
+          leitor.onload = () => ok(String(leitor.result));
+          leitor.onerror = erro;
+          leitor.readAsDataURL(blob);
+        });
+        const largura = 150;
+        doc.addImage(url, "PNG", doc.internal.pageSize.getWidth() - margem - largura, margem - 14, largura, largura * (365 / 900));
+      } catch {
+        // sem logo, o PDF sai igual
+      }
       doc.setFontSize(16);
+      doc.setTextColor(79, 25, 114);
       doc.text("Relatório financeiro", margem, y);
+      doc.setTextColor(0);
       y += 18;
       doc.setFontSize(10);
       doc.setTextColor(90);
@@ -45,8 +61,8 @@ export function BotaoPdf({ dados }: { dados: DadosRelatorio }) {
       const estilo = {
         margin: { left: margem, right: margem },
         styles: { fontSize: 9 },
-        headStyles: { fillColor: [47, 111, 237] as [number, number, number] },
-        footStyles: { fillColor: [240, 242, 245] as [number, number, number], textColor: 20, fontStyle: "bold" as const },
+        headStyles: { fillColor: [106, 44, 145] as [number, number, number] },
+        footStyles: { fillColor: [243, 236, 247] as [number, number, number], textColor: 20, fontStyle: "bold" as const },
       };
 
       autoTable(doc, {
