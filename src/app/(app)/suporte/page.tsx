@@ -9,6 +9,7 @@ import { nomeTipo } from "@/lib/suporte";
 import { Tabela } from "@/components/Tabela";
 import { BotaoLink, Cabecalho, LinkTexto } from "@/components/ui";
 import { StatusChip } from "./StatusChip";
+import { SeloBeta } from "@/components/SeloBeta";
 
 export default async function SuportePage() {
   const usuario = await exigirUsuario();
@@ -21,7 +22,7 @@ export default async function SuportePage() {
 
   return (
     <>
-      <Cabecalho titulo="Suporte">
+      <Cabecalho titulo={<Stack component="span" direction="row" spacing={1} sx={{ alignItems: "center" }}><span>Suporte</span><SeloBeta novidade="suporte" /></Stack>}>
         {admin && (
           <BotaoLink href="/suporte/quadro" variant="outlined" startIcon={<ViewKanbanOutlined />}>Quadro</BotaoLink>
         )}

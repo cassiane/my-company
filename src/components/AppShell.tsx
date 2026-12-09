@@ -27,10 +27,12 @@ import AssessmentOutlined from "@mui/icons-material/AssessmentOutlined";
 import ManageAccountsOutlined from "@mui/icons-material/ManageAccountsOutlined";
 import Logout from "@mui/icons-material/Logout";
 import SupportAgentOutlined from "@mui/icons-material/SupportAgentOutlined";
+import { SeloBeta } from "./SeloBeta";
+import type { Novidade } from "@/lib/novidades";
 
 const LARGURA_MENU = 232;
 
-type Item = { href: string; texto: string; icone: React.ReactNode };
+type Item = { href: string; texto: string; icone: React.ReactNode; novidade?: Novidade };
 
 export function AppShell({
   nome,
@@ -63,7 +65,7 @@ export function AppShell({
         ]
       : []),
     ...(admin ? [{ href: "/usuarios", texto: "Acessos", icone: <ManageAccountsOutlined /> }] : []),
-    { href: "/suporte", texto: "Suporte", icone: <SupportAgentOutlined /> },
+    { href: "/suporte", texto: "Suporte", icone: <SupportAgentOutlined />, novidade: "suporte" },
   ];
 
   const ativo = (href: string) => (href === "/" ? caminho === "/" : caminho === href || caminho.startsWith(`${href}/`));
@@ -86,6 +88,7 @@ export function AppShell({
           >
             <ListItemIcon sx={{ minWidth: 38 }}>{i.icone}</ListItemIcon>
             <ListItemText primary={i.texto} />
+            {i.novidade && <SeloBeta novidade={i.novidade} />}
           </ListItemButton>
         ))}
       </List>

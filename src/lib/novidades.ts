@@ -1,0 +1,18 @@
+/**
+ * Novidades com selo "Beta". Cada funcionalidade nova entra aqui ao ser
+ * publicada (staging e produção) e mostra o selo por DIAS_BETA dias.
+ */
+export const DIAS_BETA = 30;
+
+export const NOVIDADES = {
+  suporte: { titulo: "Suporte (pedidos e chat)", desde: "2026-12-09" },
+  pesquisaAlunosTurma: { titulo: "Pesquisa de alunos na turma", desde: "2026-12-09" },
+} as const satisfies Record<string, { titulo: string; desde: string }>;
+
+export type Novidade = keyof typeof NOVIDADES;
+
+/** true enquanto a novidade estiver dentro do período Beta. */
+export function emBeta(id: Novidade, hoje: Date = new Date()): boolean {
+  const desde = new Date(`${NOVIDADES[id].desde}T00:00:00-03:00`).getTime();
+  return hoje.getTime() < desde + DIAS_BETA * 24 * 60 * 60 * 1000;
+}
