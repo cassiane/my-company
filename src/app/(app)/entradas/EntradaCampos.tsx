@@ -12,8 +12,13 @@ import { FORMAS_PAGAMENTO } from "@/lib/pagamento";
 export interface AlunoOpcao {
   id: string;
   nome: string;
-  mensalidadeCentavos: number | null;
   turmaIds: string[];
+}
+
+export interface TurmaOpcao {
+  id: string;
+  nome: string;
+  mensalidadeCentavos: number | null;
 }
 
 export interface ValoresEntrada {
@@ -32,20 +37,26 @@ export function EntradaCampos({
   inicial,
 }: {
   alunos: AlunoOpcao[];
-  turmas: { id: string; nome: string }[];
+  turmas: TurmaOpcao[];
   inicial: ValoresEntrada;
 }) {
   const [alunoId, setAlunoId] = useState(inicial.alunoId);
   const [turmaId, setTurmaId] = useState(inicial.turmaId);
   const [valor, setValor] = useState(inicial.valor);
 
+  // Preenche o valor com a mensalidade cadastrada na turma.
+  function escolherTurma(id: string) {
+    setTurmaId(id);
+    const turma = turmas.find((t) => t.id === id);
+    if (turma?.mensalidadeCentavos != null) setValor(centavosParaCampo(turma.mensalidadeCentavos));
+  }
+
   function escolherAluno(id: string) {
     setAlunoId(id);
     const aluno = alunos.find((a) => a.id === id);
     if (!aluno) return;
-    // Preenche com o valor e a turma do cadastro do aluno.
-    if (aluno.mensalidadeCentavos != null) setValor(centavosParaCampo(aluno.mensalidadeCentavos));
-    if (aluno.turmaIds.length === 1) setTurmaId(aluno.turmaIds[0]);
+    // Se o aluno está em uma turma só, já escolhe essa turma.
+    if (aluno.turmaIds.length === 1) escolherTurma(aluno.turmaIds[0]);
     else if (!aluno.turmaIds.includes(turmaId)) setTurmaId("");
   }
 
@@ -57,7 +68,7 @@ export function EntradaCampos({
         </TextField>
       </Grid>
       <Grid size={{ xs: 12, sm: 6 }}>
-        <TextField select id="turmaId" name="turmaId" label="Turma" value={turmaId} onChange={(e) => setTurmaId(e.target.value)}>
+        <TextField select id="turmaId" name="turmaId" label="Turma" value={turmaId} onChange={(e) => escolherTurma(e.target.value)}>
           <MenuItem value="">Nenhuma</MenuItem>
           {turmas.map((t) => <MenuItem key={t.id} value={t.id}>{t.nome}</MenuItem>)}
         </TextField>

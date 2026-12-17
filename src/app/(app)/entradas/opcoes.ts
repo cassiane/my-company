@@ -7,14 +7,13 @@ export async function opcoesEntrada(incluirAlunoId?: string) {
     db.aluno.findMany({
       where: { OR: [{ ativo: true }, { id: incluirAlunoId ?? "" }] },
       orderBy: { nome: "asc" },
-      select: { id: true, nome: true, mensalidadeCentavos: true, turmas: { select: { turmaId: true } } },
+      select: { id: true, nome: true, turmas: { select: { turmaId: true } } },
     }),
-    db.turma.findMany({ orderBy: { nome: "asc" }, select: { id: true, nome: true } }),
+    db.turma.findMany({ orderBy: { nome: "asc" }, select: { id: true, nome: true, mensalidadeCentavos: true } }),
   ]);
   const opcoes: AlunoOpcao[] = alunos.map((a) => ({
     id: a.id,
     nome: a.nome,
-    mensalidadeCentavos: a.mensalidadeCentavos,
     turmaIds: a.turmas.map((m) => m.turmaId),
   }));
   return { alunos: opcoes, turmas };

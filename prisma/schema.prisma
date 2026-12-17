@@ -42,8 +42,6 @@ model Aluno {
   email               String?
   observacoes         String?
   ativo               Boolean     @default(true)
-  // Valor padrão da mensalidade, para pré-preencher novas entradas.
-  mensalidadeCentavos Int?
   turmas              Matricula[]
   entradas            Entrada[]
   presencas           Presenca[]
@@ -61,6 +59,8 @@ model Turma {
   ativa          Boolean        @default(true)
   // Número de vagas por aula (opcional). Aparece na agenda como "alunos/vagas".
   capacidade     Int?
+  // Valor da mensalidade da turma, para pré-preencher novas entradas.
+  mensalidadeCentavos Int?
   profissionalId String?
   profissional   Profissional?  @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
   alunos         Matricula[]
