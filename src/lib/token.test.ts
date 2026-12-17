@@ -2,17 +2,17 @@ import { describe, expect, it } from "vitest";
 import { podeAcessar, veFinanceiro } from "./token";
 
 describe("podeAcessar", () => {
-  it("professor vê agenda, alunos e turmas", () => {
-    for (const c of ["/", "/agenda", "/agenda/aula", "/agenda/horarios", "/alunos", "/alunos/novo", "/turmas/abc"]) {
+  it("professor só vê a agenda e a chamada", () => {
+    for (const c of ["/", "/agenda", "/agenda/aula"]) {
       expect(podeAcessar("PROFESSOR", c)).toBe(true);
     }
-    for (const c of ["/entradas", "/saidas", "/profissionais", "/relatorio", "/usuarios", "/alunosX"]) {
+    for (const c of ["/agenda/horarios", "/alunos", "/alunos/novo", "/turmas", "/turmas/abc", "/matriculas", "/entradas", "/saidas", "/profissionais", "/relatorio", "/usuarios", "/agendaX"]) {
       expect(podeAcessar("PROFESSOR", c)).toBe(false);
     }
   });
 
   it("financeiro vê o financeiro mas não os acessos", () => {
-    for (const c of ["/alunos", "/turmas", "/profissionais", "/entradas/1", "/saidas", "/relatorio"]) {
+    for (const c of ["/agenda/horarios", "/alunos", "/turmas", "/matriculas", "/matriculas/aluno/1", "/profissionais", "/entradas/1", "/saidas", "/relatorio"]) {
       expect(podeAcessar("FINANCEIRO", c)).toBe(true);
     }
     expect(podeAcessar("FINANCEIRO", "/usuarios")).toBe(false);

@@ -1,5 +1,6 @@
 "use client";
 
+import HowToRegOutlined from "@mui/icons-material/HowToRegOutlined";
 import { useState } from "react";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
@@ -56,10 +57,11 @@ export function AppShell({
   const itens: Item[] = [
     { href: "/", texto: "Início", icone: <HomeOutlined /> },
     { href: "/agenda", texto: "Agenda", icone: <CalendarMonthOutlined />, novidade: "agenda" },
-    { href: "/alunos", texto: "Alunos", icone: <SchoolOutlined /> },
-    { href: "/turmas", texto: "Modalidades", icone: <GroupsOutlined /> },
     ...(financeiro
       ? [
+          { href: "/alunos", texto: "Alunos", icone: <SchoolOutlined /> },
+          { href: "/turmas", texto: "Modalidades", icone: <GroupsOutlined /> },
+          { href: "/matriculas", texto: "Matrículas", icone: <HowToRegOutlined />, novidade: "matriculas" as const },
           { href: "/profissionais", texto: "Profissionais", icone: <BadgeOutlined /> },
           { href: "/entradas", texto: "Entradas", icone: <TrendingUp /> },
           { href: "/saidas", texto: "Saídas", icone: <TrendingDown /> },

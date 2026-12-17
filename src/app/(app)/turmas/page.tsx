@@ -5,14 +5,14 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Add from "@mui/icons-material/Add";
 import { db } from "@/lib/db";
-import { exigirUsuario } from "@/lib/sessao";
+import { exigirFinanceiro } from "@/lib/sessao";
 import { veFinanceiro } from "@/lib/token";
 import { formatarReais } from "@/lib/rateio";
 import { Tabela } from "@/components/Tabela";
 import { BotaoLink, Cabecalho, LinkTexto, Situacao } from "@/components/ui";
 
 export default async function TurmasPage({ searchParams }: { searchParams: Promise<{ situacao?: string }> }) {
-  const usuario = await exigirUsuario();
+  const usuario = await exigirFinanceiro();
   const mostrarValor = veFinanceiro(usuario.papel);
   const { situacao = "ativas" } = await searchParams;
   const turmas = await db.turma.findMany({
@@ -20,7 +20,7 @@ export default async function TurmasPage({ searchParams }: { searchParams: Promi
     orderBy: { nome: "asc" },
     include: {
       profissional: { select: { nome: true } },
-      _count: { select: { alunos: { where: { aluno: { ativo: true } } } } },
+      _count: { select: { alunos: { where: { situacao: "ATIVA", aluno: { ativo: true } } } } },
     },
   });
 
@@ -45,7 +45,7 @@ export default async function TurmasPage({ searchParams }: { searchParams: Promi
           { titulo: "Dias e horário", esconderNoCelular: true },
           { titulo: "Profissional", esconderNoCelular: true },
           ...(mostrarValor ? [{ titulo: "Mensalidade", direita: true }] : []),
-          { titulo: "Alunos ativos", direita: true },
+          { titulo: "Matrículas ativas", direita: true },
         ]}
         vazio="Nenhuma modalidade encontrada."
         linhas={turmas.map((t) => [

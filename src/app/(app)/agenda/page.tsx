@@ -18,6 +18,8 @@ import CheckCircleOutline from "@mui/icons-material/CheckCircleOutlined";
 import AccessTime from "@mui/icons-material/AccessTime";
 import { db } from "@/lib/db";
 import { exigirUsuario } from "@/lib/sessao";
+import { veFinanceiro } from "@/lib/token";
+import { pausarNaoRenovadas } from "@/lib/pausaMatriculas";
 import { textoParaData } from "@/lib/datas";
 import {
   DIAS_CURTOS,
@@ -51,7 +53,9 @@ export default async function AgendaPage({
 }: {
   searchParams: Promise<{ dia?: string; modo?: string; prof?: string }>;
 }) {
-  await exigirUsuario();
+  const usuario = await exigirUsuario();
+  const equipe = veFinanceiro(usuario.papel);
+  await pausarNaoRenovadas();
   const sp = await searchParams;
   const hoje = hojeSP();
   const dia = lerDia(sp.dia) ?? hoje;
@@ -81,7 +85,7 @@ export default async function AgendaPage({
             nome: true,
             capacidade: true,
             profissional: { select: { nome: true } },
-            _count: { select: { alunos: { where: { aluno: { ativo: true } } } } },
+            _count: { select: { alunos: { where: { situacao: "ATIVA", aluno: { ativo: true } } } } },
           },
         },
       },
@@ -131,10 +135,12 @@ export default async function AgendaPage({
           </Stack>
         }
       >
-        <NovaAula turmas={turmasAtivas} profissionais={profissionais} />
-        <Button component={NextLink} href="/agenda/horarios" variant="outlined" startIcon={<EditCalendarOutlined />}>
-          Editar horários
-        </Button>
+        {equipe && <NovaAula turmas={turmasAtivas} profissionais={profissionais} />}
+        {equipe && (
+          <Button component={NextLink} href="/agenda/horarios" variant="outlined" startIcon={<EditCalendarOutlined />}>
+            Editar horários
+          </Button>
+        )}
       </Cabecalho>
 
       <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 2 }}>
@@ -193,8 +199,12 @@ export default async function AgendaPage({
       {horarios.length === 0 ? (
         <Paper>
           <Vazio>
-            Nenhum horário cadastrado{prof ? " para este professor" : ""}. Use <b>Nova aula</b> ou{" "}
-            <NextLink href="/agenda/horarios">edite os horários das modalidades</NextLink> para montar a agenda.
+            Nenhum horário cadastrado{prof ? " para este professor" : ""}.
+            {equipe && (
+              <>
+                {" "}Use <b>Nova aula</b> ou <NextLink href="/agenda/horarios">edite os horários das modalidades</NextLink> para montar a agenda.
+              </>
+            )}
           </Vazio>
         </Paper>
       ) : modo === "dia" ? (

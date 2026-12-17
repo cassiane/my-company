@@ -3,11 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { texto, type EstadoForm } from "@/lib/form";
-import { exigirUsuario } from "@/lib/sessao";
+import { exigirFinanceiro, exigirUsuario } from "@/lib/sessao";
 import { textoParaData } from "@/lib/datas";
-import { conferirFaixas, lerDia, lerHora, type Faixa } from "@/lib/agenda";
+import { conferirFaixas, diaBr, lerDia, lerHora, type Faixa } from "@/lib/agenda";
+import { reaisParaCentavos } from "@/lib/dinheiro";
 
-/** Professores, financeiro e administração podem editar a agenda e fazer a chamada. */
+/** Todos fazem a chamada; só financeiro e administração editam horários e modalidades. */
 
 function lerHorario(form: FormData) {
   const diaSemana = Number(texto(form, "diaSemana"));
@@ -22,7 +23,7 @@ function lerHorario(form: FormData) {
 }
 
 export async function criarHorario(_: EstadoForm, form: FormData): Promise<EstadoForm> {
-  await exigirUsuario();
+  await exigirFinanceiro();
   const turmaId = texto(form, "turmaId");
   if (!turmaId) return { erro: "Escolha a modalidade." };
   const lido = lerHorario(form);
@@ -35,7 +36,7 @@ export async function criarHorario(_: EstadoForm, form: FormData): Promise<Estad
 }
 
 export async function atualizarHorario(id: string, _: EstadoForm, form: FormData): Promise<EstadoForm> {
-  await exigirUsuario();
+  await exigirFinanceiro();
   const lido = lerHorario(form);
   if ("erro" in lido) return { erro: lido.erro };
   await db.horarioTurma.update({ where: { id }, data: lido.dados });
@@ -44,7 +45,7 @@ export async function atualizarHorario(id: string, _: EstadoForm, form: FormData
 }
 
 export async function excluirHorario(id: string): Promise<void> {
-  await exigirUsuario();
+  await exigirFinanceiro();
   await db.horarioTurma.deleteMany({ where: { id } });
   revalidatePath("/agenda", "layout");
 }
@@ -85,31 +86,90 @@ export async function marcarTodosPresentes(turmaId: string, dia: string, hora: s
   revalidatePath("/agenda", "layout");
 }
 
-/** Inclui um aluno que não é da turma só nesta aula (já marcado como presente). */
-export async function adicionarAvulso(turmaId: string, dia: string, hora: string, alunoId: string) {
-  const usuario = await exigirUsuario();
-  const aula = lerAula(turmaId, dia, hora);
-  await db.presenca.upsert({
-    where: { turmaId_data_hora_alunoId: { ...aula, alunoId } },
-    create: { ...aula, alunoId, presente: true, avulso: true, registradoPorId: usuario.usuarioId },
-    update: {},
-  });
-  revalidatePath("/agenda", "layout");
+export interface InclusaoAula {
+  /** Aluno já cadastrado... */
+  alunoId?: string;
+  /** ...ou um aluno novo (só o nome e, se quiser, o telefone). */
+  nomeNovo?: string;
+  telefone?: string;
+  experimental: boolean;
+  /** Valor da aula experimental, em reais ("40,00"). */
+  valor?: string;
 }
 
-/** Tira um aluno avulso da aula. */
+/**
+ * Inclui um aluno que não é da modalidade só nesta aula (já com presença).
+ * Na aula experimental, o valor cobrado é obrigatório; se for maior que zero,
+ * vira uma entrada no financeiro (mês da aula).
+ */
+export async function adicionarNaAula(turmaId: string, dia: string, hora: string, dados: InclusaoAula): Promise<{ erro?: string }> {
+  const usuario = await exigirUsuario();
+  const aula = lerAula(turmaId, dia, hora);
+
+  let valorCentavos: number | null = null;
+  if (dados.experimental) {
+    const v = (dados.valor ?? "").trim();
+    valorCentavos = v === "0" || v === "0,00" ? 0 : reaisParaCentavos(v);
+    if (valorCentavos === null) return { erro: "Informe o valor da aula experimental (use 0 se for gratuita)." };
+  }
+
+  let alunoId = dados.alunoId ?? "";
+  const nomeNovo = (dados.nomeNovo ?? "").trim();
+  if (!alunoId && !nomeNovo) return { erro: "Escolha o aluno ou digite o nome de um aluno novo." };
+
+  const ja = alunoId ? await db.presenca.findUnique({ where: { turmaId_data_hora_alunoId: { ...aula, alunoId } } }) : null;
+  if (ja) return { erro: "Este aluno já está nesta aula." };
+
+  await db.$transaction(async (tx) => {
+    if (!alunoId) {
+      const novo = await tx.aluno.create({
+        data: { nome: nomeNovo, telefone: (dados.telefone ?? "").trim() || null, observacoes: dados.experimental ? `Aula experimental em ${diaBr(dia)}` : null },
+      });
+      alunoId = novo.id;
+    }
+    let entradaId: string | null = null;
+    if (dados.experimental && valorCentavos) {
+      const entrada = await tx.entrada.create({
+        data: {
+          alunoId,
+          turmaId,
+          competencia: new Date(Date.UTC(aula.data.getUTCFullYear(), aula.data.getUTCMonth(), 1)),
+          dataPagamento: aula.data,
+          valorCentavos,
+          formaPagamento: "OUTRO",
+          observacoes: `Aula experimental em ${diaBr(dia)} ${hora} (lançada por ${usuario.nome})`,
+        },
+      });
+      entradaId = entrada.id;
+    }
+    await tx.presenca.create({
+      data: { ...aula, alunoId, presente: true, avulso: true, experimental: dados.experimental, valorCentavos, entradaId, registradoPorId: usuario.usuarioId },
+    });
+  });
+  revalidatePath("/agenda", "layout");
+  revalidatePath("/entradas");
+  return {};
+}
+
+/** Tira um aluno avulso (ou experimental) da aula; a entrada da aula experimental também sai. */
 export async function removerAvulso(turmaId: string, dia: string, hora: string, alunoId: string) {
   await exigirUsuario();
   const aula = lerAula(turmaId, dia, hora);
-  await db.presenca.deleteMany({ where: { ...aula, alunoId, avulso: true } });
+  const p = await db.presenca.findUnique({ where: { turmaId_data_hora_alunoId: { ...aula, alunoId } } });
+  if (!p?.avulso) return;
+  await db.$transaction([
+    db.presenca.delete({ where: { id: p.id } }),
+    ...(p.entradaId ? [db.entrada.deleteMany({ where: { id: p.entradaId } })] : []),
+  ]);
   revalidatePath("/agenda", "layout");
+  revalidatePath("/entradas");
 }
 
 // ---------- Assistente "Nova aula" ----------
 
 /** Cria uma turma (modalidade) só com o nome, a partir do assistente. */
 export async function criarModalidade(nome: string): Promise<{ erro?: string; turma?: { id: string; nome: string; profissionalId: string | null; capacidade: number | null } }> {
-  await exigirUsuario();
+  await exigirFinanceiro();
   const n = nome.trim();
   if (!n) return { erro: "Informe o nome da modalidade." };
   const turma = await db.turma.create({ data: { nome: n }, select: { id: true, nome: true, profissionalId: true, capacidade: true } });
@@ -130,7 +190,7 @@ export interface NovaAulaDados {
 
 /** Cria um horário recorrente para cada faixa de cada dia escolhido. */
 export async function criarAulaRecorrente(dados: NovaAulaDados): Promise<{ erro?: string; criados?: number }> {
-  await exigirUsuario();
+  await exigirFinanceiro();
   const turma = await db.turma.findUnique({ where: { id: dados.turmaId }, select: { id: true } });
   if (!turma) return { erro: "Escolha a modalidade." };
   const instrutorIds = [...new Set(dados.instrutorIds)];

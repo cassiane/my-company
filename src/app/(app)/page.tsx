@@ -29,10 +29,10 @@ export default async function InicioPage() {
     <>
       <Typography variant="h1" component="h1" sx={{ mb: 2 }}>Olá, {usuario.nome.split(" ")[0]}</Typography>
       <Grid container spacing={2}>
-        <Indicador href="/alunos" valor={alunos} rotulo="alunos ativos" />
-        <Indicador href="/turmas" valor={turmas} rotulo="modalidades ativas" />
         {financeiro && (
           <>
+            <Indicador href="/alunos" valor={alunos} rotulo="alunos ativos" />
+            <Indicador href="/turmas" valor={turmas} rotulo="modalidades ativas" />
             <Indicador href="/entradas" valor={formatarReais(financeiro.entradas)} rotulo={`entradas de ${financeiro.mes}`} />
             <Indicador href="/saidas" valor={formatarReais(financeiro.saidas)} rotulo={`saídas de ${financeiro.mes}`} />
           </>

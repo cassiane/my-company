@@ -5,8 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { reaisParaCentavos } from "@/lib/dinheiro";
 import { marcado, texto, textoOuNulo, type EstadoForm } from "@/lib/form";
-import { exigirAdmin, exigirUsuario } from "@/lib/sessao";
-import { veFinanceiro } from "@/lib/token";
+import { exigirAdmin, exigirFinanceiro } from "@/lib/sessao";
 
 function lerCapacidade(valor: string): number | null {
   const n = Number(valor);
@@ -36,33 +35,23 @@ function lerTurma(form: FormData, podeValor: boolean) {
       ativa: marcado(form, "ativa"),
       ...(mensalidadeCentavos !== undefined && { mensalidadeCentavos }),
     },
-    alunoIds: form.getAll("alunos").map(String),
   } as const;
 }
 
 export async function criarTurma(_: EstadoForm, form: FormData): Promise<EstadoForm> {
-  const usuario = await exigirUsuario();
-  const lido = lerTurma(form, veFinanceiro(usuario.papel));
+  await exigirFinanceiro();
+  const lido = lerTurma(form, true);
   if ("erro" in lido) return { erro: lido.erro };
-  await db.turma.create({
-    data: { ...lido.dados, alunos: { create: lido.alunoIds.map((alunoId) => ({ alunoId })) } },
-  });
+  await db.turma.create({ data: lido.dados });
   revalidatePath("/turmas");
   redirect("/turmas");
 }
 
 export async function atualizarTurma(id: string, _: EstadoForm, form: FormData): Promise<EstadoForm> {
-  const usuario = await exigirUsuario();
-  const lido = lerTurma(form, veFinanceiro(usuario.papel));
+  await exigirFinanceiro();
+  const lido = lerTurma(form, true);
   if ("erro" in lido) return { erro: lido.erro };
-  await db.$transaction([
-    db.turma.update({ where: { id }, data: lido.dados }),
-    db.matricula.deleteMany({ where: { turmaId: id, alunoId: { notIn: lido.alunoIds } } }),
-    db.matricula.createMany({
-      data: lido.alunoIds.map((alunoId) => ({ alunoId, turmaId: id })),
-      skipDuplicates: true,
-    }),
-  ]);
+  await db.turma.update({ where: { id }, data: lido.dados });
   revalidatePath("/turmas");
   redirect("/turmas");
 }

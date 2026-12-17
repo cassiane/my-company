@@ -10,6 +10,7 @@ import ArrowBack from "@mui/icons-material/ArrowBack";
 import CalendarTodayOutlined from "@mui/icons-material/CalendarTodayOutlined";
 import AccessTime from "@mui/icons-material/AccessTime";
 import { db } from "@/lib/db";
+import { pausarNaoRenovadas } from "@/lib/pausaMatriculas";
 import { exigirUsuario } from "@/lib/sessao";
 import { textoParaData } from "@/lib/datas";
 import { DIAS_SEMANA, aconteceNoDia, corDaTurma, diaBr, diaDaSemana, lerDia, lerHora, montarChamada } from "@/lib/agenda";
@@ -21,6 +22,7 @@ export default async function AulaPage({
   searchParams: Promise<{ turma?: string; dia?: string; hora?: string }>;
 }) {
   await exigirUsuario();
+  await pausarNaoRenovadas();
   const sp = await searchParams;
   const dia = lerDia(sp.dia);
   const hora = lerHora(sp.hora);
@@ -30,7 +32,7 @@ export default async function AulaPage({
     where: { id: sp.turma },
     include: {
       profissional: { select: { nome: true } },
-      alunos: { where: { aluno: { ativo: true } }, include: { aluno: { select: { id: true, nome: true } } } },
+      alunos: { where: { situacao: "ATIVA", aluno: { ativo: true } }, include: { aluno: { select: { id: true, nome: true } } } },
       horarios: {
         where: { diaSemana: diaDaSemana(dia), horaInicio: hora },
         include: { instrutores: { select: { nome: true }, orderBy: { nome: "asc" } } },
@@ -49,7 +51,7 @@ export default async function AulaPage({
 
   const linhas = montarChamada(
     turma.alunos.map((m) => m.aluno),
-    registros.map((r) => ({ alunoId: r.alunoId, nome: r.aluno.nome, presente: r.presente, avulso: r.avulso })),
+    registros.map((r) => ({ alunoId: r.alunoId, nome: r.aluno.nome, presente: r.presente, avulso: r.avulso, experimental: r.experimental, valorCentavos: r.valorCentavos })),
   );
   const horario = turma.horarios.find((h) => aconteceNoDia(h, dia));
   const horaFim = horario?.horaFim;
