@@ -7,7 +7,7 @@ export function validarSenha(senha: string, confirmacao: string): string | null 
 }
 
 export const PAPEIS: { valor: Papel; nome: string; descricao: string }[] = [
-  { valor: "PROFESSOR", nome: "Professor", descricao: "Só alunos e turmas" },
+  { valor: "PROFESSOR", nome: "Professor", descricao: "Agenda e chamada, alunos e turmas" },
   { valor: "FINANCEIRO", nome: "Financeiro", descricao: "Alunos, turmas, profissionais, entradas, saídas e relatório" },
   { valor: "ADMIN", nome: "Administração", descricao: "Tudo, inclusive criar acessos e definir papéis" },
 ];

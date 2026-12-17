@@ -6,15 +6,23 @@ import { db } from "@/lib/db";
 import { marcado, texto, textoOuNulo, type EstadoForm } from "@/lib/form";
 import { exigirAdmin, exigirUsuario } from "@/lib/sessao";
 
+function lerCapacidade(valor: string): number | null {
+  const n = Number(valor);
+  return valor && Number.isInteger(n) && n > 0 ? n : null;
+}
+
 function lerTurma(form: FormData) {
   const nome = texto(form, "nome");
   if (!nome) return { erro: "Informe o nome da turma." } as const;
+  const cap = texto(form, "capacidade");
+  if (cap && lerCapacidade(cap) === null) return { erro: "Vagas precisa ser um número inteiro maior que zero." } as const;
   return {
     dados: {
       nome,
       descricao: textoOuNulo(form, "descricao"),
       diasHorario: textoOuNulo(form, "diasHorario"),
       profissionalId: textoOuNulo(form, "profissionalId"),
+      capacidade: lerCapacidade(texto(form, "capacidade")),
       ativa: marcado(form, "ativa"),
     },
     alunoIds: form.getAll("alunos").map(String),

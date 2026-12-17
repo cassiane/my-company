@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { podeAcessar, veFinanceiro } from "./token";
 
 describe("podeAcessar", () => {
-  it("professor só vê alunos e turmas", () => {
-    for (const c of ["/", "/alunos", "/alunos/novo", "/turmas/abc"]) {
+  it("professor vê agenda, alunos e turmas", () => {
+    for (const c of ["/", "/agenda", "/agenda/aula", "/agenda/horarios", "/alunos", "/alunos/novo", "/turmas/abc"]) {
       expect(podeAcessar("PROFESSOR", c)).toBe(true);
     }
     for (const c of ["/entradas", "/saidas", "/profissionais", "/relatorio", "/usuarios", "/alunosX"]) {
