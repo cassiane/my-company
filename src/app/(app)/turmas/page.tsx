@@ -56,7 +56,7 @@ export default async function TurmasPage({ searchParams }: { searchParams: Promi
           t.diasHorario,
           t.profissional?.nome,
           ...(mostrarValor ? [t.mensalidadeCentavos != null ? formatarReais(t.mensalidadeCentavos) : "—"] : []),
-          <LinkTexto key="q" href={`/alunos?turma=${t.id}`}>{t._count.alunos}</LinkTexto>,
+          <LinkTexto key="q" href={`/turmas/${t.id}`}>{t._count.alunos}</LinkTexto>,
         ])}
       />
     </>
