@@ -18,7 +18,6 @@ import { CampoMes } from "@/components/CampoMes";
 import { lerPercentual } from "@/lib/percentual";
 
 const SEM_TURMA = "sem";
-const ESCOLA = "escola";
 
 export function FiltroRelatorioForm({
   profissionais,
@@ -53,7 +52,6 @@ export function FiltroRelatorioForm({
   // Com um professor escolhido, o rateio mostra só ele e a Escola; no relatório geral, todos.
   const participantes = [
     ...(prof ? profissionais.filter((p) => p.id === prof) : profissionais),
-    { id: ESCOLA, nome: "Escola", funcao: null as string | null },
   ];
 
   function escolherProfessor(p: string) {
@@ -65,7 +63,7 @@ export function FiltroRelatorioForm({
   const [pctTodos, setPctTodos] = useState("");
   /** Põe o mesmo percentual em todos os professores da lista (a Escola fica como está). */
   function aplicarATodos() {
-    const ids = participantes.filter((p) => p.id !== ESCOLA).map((p) => p.id);
+    const ids = participantes.map((p) => p.id);
     setPcts((atual) => ({ ...atual, ...Object.fromEntries(ids.map((id) => [id, pctTodos])) }));
     setMarcados((m) => [...new Set([...m, ...ids])]);
   }
@@ -75,9 +73,7 @@ export function FiltroRelatorioForm({
   const [marcados, setMarcados] = useState<string[]>(inicial.selecionados);
   const [pcts, setPcts] = useState<Record<string, string>>(inicial.percentuais);
 
-  const escolaMarcada = marcados.includes(ESCOLA);
-  const soma = marcados.filter((id) => participantes.some((p) => p.id === id)).reduce((s, id) => s + (lerPercentual(pcts[id] ?? "") ?? 0), 0);
-  const fmt = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  const invalido = marcados.some((id) => participantes.some((p) => p.id === id) && (lerPercentual(pcts[id] ?? "") ?? 0) > 100);
 
   return (
     <Paper component="form" sx={{ p: { xs: 2, sm: 3 } }}>
@@ -145,12 +141,12 @@ export function FiltroRelatorioForm({
 
         <FormControlLabel
           control={<Switch name="rateio" value="1" checked={comRateio} onChange={(e) => setComRateio(e.target.checked)} />}
-          label="Fazer o rateio das entradas (professores e Escola)"
+          label="Fazer o rateio (professores e Escola)"
         />
 
         {comRateio && (
           <Box>
-            <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Quem recebe e o percentual de cada</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Percentual de cada professor</Typography>
             <Stack direction="row" spacing={1} sx={{ mb: 1.5, alignItems: "center" }}>
               <TextField
                 size="small"
@@ -217,16 +213,16 @@ export function FiltroRelatorioForm({
                 })}
               </Paper>
             )}
-            <Alert severity={soma > 100 ? "error" : "info"} sx={{ mt: 1.5 }}>
-              Soma: {fmt(soma)}%
-              {soma > 100 && " (não pode passar de 100%)"}
-              {soma > 0 && soma < 100 && (escolaMarcada ? `. Faltam ${fmt(100 - soma)}% para fechar 100% (ficam como não rateado).` : `. Os outros ${fmt(100 - soma)}% ficam com a Escola.`)}
+            <Alert severity={invalido ? "error" : "info"} sx={{ mt: 1.5 }}>
+              {invalido
+                ? "O percentual não pode passar de 100%."
+                : "Cada percentual vale sobre o total das modalidades do professor. O restante de cada modalidade, e as entradas sem modalidade, ficam com a Escola."}
             </Alert>
           </Box>
         )}
 
         <div>
-          <Button type="submit" variant="contained" size="large" disabled={!algumaTurma || (comRateio && soma > 100)} sx={{ width: { xs: "100%", sm: "auto" } }}>
+          <Button type="submit" variant="contained" size="large" disabled={!algumaTurma || (comRateio && invalido)} sx={{ width: { xs: "100%", sm: "auto" } }}>
             Gerar relatório
           </Button>
         </div>

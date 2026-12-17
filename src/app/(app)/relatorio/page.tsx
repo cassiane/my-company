@@ -1,4 +1,5 @@
 import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
@@ -74,21 +75,43 @@ export default async function RelatorioPage({ searchParams }: { searchParams: Pr
             {!dados.professor && <Numero rotulo="Saldo" valor={formatarReais(r.saldoCentavos)} negativo={r.saldoCentavos < 0} />}
           </Grid>
 
-          {r.rateio && (
+          {dados.rateio && (
             <div>
               <Typography variant="h3" component="h3" sx={{ mb: 1 }}>
-                Rateio <Typography component="span" variant="body2" color="text.secondary">(sobre o total de entradas)</Typography>
+                Rateio <Typography component="span" variant="body2" color="text.secondary">(percentual de cada professor sobre o total das modalidades dele; o resto fica com a Escola)</Typography>
               </Typography>
               <Tabela
                 colunas={[{ titulo: "Professor / Escola" }, { titulo: "%", direita: true }, { titulo: "Valor", direita: true }]}
                 vazio=""
                 linhas={[
-                  ...r.rateio.linhas.map((l) => [l.nome, formatarPercentual(l.percentual), formatarReais(l.valorCentavos)]),
-                  ...(r.rateio.percentualNaoRateado > 0
-                    ? [[dados.rotuloSobra, formatarPercentual(r.rateio.percentualNaoRateado), formatarReais(r.rateio.naoRateadoCentavos)]]
-                    : []),
+                  ...dados.rateio.linhas.map((l) => [
+                    <Box key="n" sx={{ minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 600 }}>
+                        {l.nome}{" "}
+                        <Box component="span" sx={{ fontWeight: 400, color: "text.secondary", whiteSpace: "nowrap" }}>
+                          · total {formatarReais(l.baseCentavos)}
+                        </Box>
+                      </Typography>
+                      {l.modalidades.length === 0 ? (
+                        <Typography variant="caption" color="text.secondary">Nenhuma entrada nas modalidades deste professor.</Typography>
+                      ) : (
+                        l.modalidades.map((m) => (
+                          <Typography key={m.nome} variant="caption" color="text.secondary" component="div" sx={{ pl: 1 }}>
+                            {m.nome}: {formatarReais(m.valorCentavos)}
+                          </Typography>
+                        ))
+                      )}
+                    </Box>,
+                    formatarPercentual(l.percentual),
+                    formatarReais(l.valorCentavos),
+                  ]),
+                  [
+                    <Typography key="e" sx={{ fontWeight: 600 }}>Escola</Typography>,
+                    formatarPercentual(dados.rateio.escolaPercentual),
+                    formatarReais(dados.rateio.escolaCentavos),
+                  ],
                 ]}
-                rodape={["Total de entradas", "100%", formatarReais(r.rateio.baseCentavos)]}
+                rodape={["Total de entradas", "", formatarReais(dados.rateio.totalCentavos)]}
               />
             </div>
           )}

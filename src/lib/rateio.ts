@@ -175,6 +175,76 @@ export function calcularRelatorio(input: {
   };
 }
 
+// ---------- Rateio por modalidade (pedido da Cassine, 17/12/2026) ----------
+// O percentual de cada professor vale sobre o total das modalidades DELE.
+// Tudo o que não vai para os professores fica com a Escola.
+
+export interface ParticipanteModalidade extends ParticipanteRateio {
+  /** Modalidades (turmas) do professor. */
+  turmaIds: string[];
+}
+
+export interface TotalModalidade {
+  turmaId: string | null;
+  nome: string;
+  valorCentavos: number;
+}
+
+export interface LinhaRateioModalidade {
+  profissionalId: string;
+  nome: string;
+  percentual: number;
+  /** Total das modalidades do professor (base do percentual). */
+  baseCentavos: number;
+  valorCentavos: number;
+  modalidades: { nome: string; valorCentavos: number }[];
+}
+
+export interface ResultadoRateioModalidade {
+  totalCentavos: number;
+  linhas: LinhaRateioModalidade[];
+  escolaCentavos: number;
+  /** Quanto a parte da Escola representa do total (informativo). */
+  escolaPercentual: number;
+}
+
+export function calcularRateioPorModalidade(
+  totais: TotalModalidade[],
+  participantes: ParticipanteModalidade[],
+): ResultadoRateioModalidade {
+  if (participantes.length === 0) throw new RateioErro("Selecione ao menos um professor para o rateio.");
+  const totalCentavos = somar(totais);
+  const vistos = new Set<string>();
+  const linhas = participantes.map((p) => {
+    if (vistos.has(p.profissionalId)) throw new RateioErro(`${p.nome} foi selecionado(a) mais de uma vez.`);
+    vistos.add(p.profissionalId);
+    const bp = percentualParaBp(p.percentual, p.nome);
+    const modalidades = totais
+      .filter((t) => t.turmaId !== null && p.turmaIds.includes(t.turmaId))
+      .map((t) => ({ nome: t.nome, valorCentavos: t.valorCentavos }));
+    const baseCentavos = modalidades.reduce((s, m) => s + m.valorCentavos, 0);
+    return {
+      profissionalId: p.profissionalId,
+      nome: p.nome,
+      percentual: bp / 100,
+      baseCentavos,
+      valorCentavos: Math.round((baseCentavos * bp) / CEM_POR_CENTO_BP),
+      modalidades,
+    };
+  });
+  const dosProfessores = linhas.reduce((s, l) => s + l.valorCentavos, 0);
+  if (dosProfessores > totalCentavos) {
+    throw new RateioErro("A parte dos professores passa do total das entradas (há modalidades com mais de um professor). Ajuste os percentuais.");
+  }
+  const escolaCentavos = totalCentavos - dosProfessores;
+  return {
+    totalCentavos,
+    linhas,
+    escolaCentavos,
+    escolaPercentual: totalCentavos ? Math.round((escolaCentavos / totalCentavos) * 10000) / 100 : 0,
+  };
+}
+
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /**
