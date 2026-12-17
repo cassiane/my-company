@@ -36,7 +36,7 @@ export function BotaoPdf({ dados }: { dados: DadosRelatorio }) {
       }
       doc.setFontSize(16);
       doc.setTextColor(79, 25, 114);
-      doc.text("Relatório financeiro", margem, y);
+      doc.text(dados.professor ? `Relatório do professor: ${dados.professor}` : "Relatório financeiro", margem, y);
       doc.setTextColor(0);
       y += 18;
       doc.setFontSize(10);
@@ -44,7 +44,7 @@ export function BotaoPdf({ dados }: { dados: DadosRelatorio }) {
       doc.text(`Período (mês de referência): ${dados.periodo}`, margem, y);
       y += 13;
       if (dados.turmasEscolhidas) {
-        const linhas = doc.splitTextToSize(`Modalidades: ${dados.turmasEscolhidas.join(", ")} (saídas completas)`, 515);
+        const linhas = doc.splitTextToSize(`Modalidades: ${dados.turmasEscolhidas.join(", ")}${dados.professor ? "" : " (saídas completas)"}`, 515);
         doc.text(linhas, margem, y);
         y += 13 * linhas.length;
       }
@@ -69,11 +69,13 @@ export function BotaoPdf({ dados }: { dados: DadosRelatorio }) {
         ...estilo,
         startY: y + 8,
         head: [["Resumo", "Valor"]],
-        body: [
-          ["Total de entradas", formatarReais(r.totalEntradasCentavos)],
-          ["Total de saídas", formatarReais(r.totalSaidasCentavos)],
-          ["Saldo", formatarReais(r.saldoCentavos)],
-        ],
+        body: dados.professor
+          ? [["Total de entradas", formatarReais(r.totalEntradasCentavos)]]
+          : [
+              ["Total de entradas", formatarReais(r.totalEntradasCentavos)],
+              ["Total de saídas", formatarReais(r.totalSaidasCentavos)],
+              ["Saldo", formatarReais(r.saldoCentavos)],
+            ],
         columnStyles: { 1: { halign: "right" } },
       });
       y = continuar();
@@ -83,11 +85,11 @@ export function BotaoPdf({ dados }: { dados: DadosRelatorio }) {
         autoTable(doc, {
           ...estilo,
           startY: y,
-          head: [["Profissional", "%", "Valor"]],
+          head: [["Professor / Escola", "%", "Valor"]],
           body: [
             ...r.rateio.linhas.map((l) => [l.nome, formatarPercentual(l.percentual), formatarReais(l.valorCentavos)]),
             ...(r.rateio.naoRateadoCentavos > 0 || r.rateio.percentualNaoRateado > 0
-              ? [["Escola", formatarPercentual(r.rateio.percentualNaoRateado), formatarReais(r.rateio.naoRateadoCentavos)]]
+              ? [[dados.rotuloSobra, formatarPercentual(r.rateio.percentualNaoRateado), formatarReais(r.rateio.naoRateadoCentavos)]]
               : []),
           ],
           foot: [["Total de entradas", "100%", formatarReais(r.rateio.baseCentavos)]],
@@ -118,17 +120,19 @@ export function BotaoPdf({ dados }: { dados: DadosRelatorio }) {
       });
       y = continuar();
 
-      titulo(`Saídas (${dados.saidas.length})`);
-      autoTable(doc, {
-        ...estilo,
-        startY: y,
-        head: [["Data", "Descrição", "Categoria", "Valor"]],
-        body: dados.saidas.map((s) => [s.data, s.descricao, s.categoria, formatarReais(s.valorCentavos)]),
-        foot: [["Total", "", "", formatarReais(r.totalSaidasCentavos)]],
-        columnStyles: { 3: { halign: "right" } },
-      });
+      if (!dados.professor) {
+        titulo(`Saídas (${dados.saidas.length})`);
+        autoTable(doc, {
+          ...estilo,
+          startY: y,
+          head: [["Data", "Descrição", "Categoria", "Valor"]],
+          body: dados.saidas.map((s) => [s.data, s.descricao, s.categoria, formatarReais(s.valorCentavos)]),
+          foot: [["Total", "", "", formatarReais(r.totalSaidasCentavos)]],
+          columnStyles: { 3: { halign: "right" } },
+        });
+      }
 
-      const nome = `relatorio-${dados.periodo.replace(/[^a-z0-9]+/gi, "-")}.pdf`;
+      const nome = `relatorio-${dados.professor ? `${dados.professor}-` : ""}${dados.periodo.replace(/[^a-z0-9]+/gi, "-")}.pdf`;
       doc.save(nome);
     } finally {
       setGerando(false);

@@ -28,9 +28,13 @@ export interface FiltroRelatorio {
   turmas: string[];
   /** true quando o formulário foi enviado com a lista de turmas. */
   filtrouTurmas: boolean;
+  /** Professor do relatório ("" = geral, todas as modalidades). */
+  prof: string;
 }
 
 export const SEM_TURMA = "sem";
+/** Participante "Escola" no rateio (ao lado dos professores). */
+export const ESCOLA = "escola";
 
 export function lerFiltro(busca: Busca): FiltroRelatorio {
   const atual = mesAtual();
@@ -40,7 +44,7 @@ export function lerFiltro(busca: Busca): FiltroRelatorio {
   for (const [chave, valor] of Object.entries(busca)) {
     if (chave.startsWith("pct_")) percentuais[chave.slice(4)] = um(valor);
   }
-  return { de, ate, comRateio: um(busca.rateio) === "1", selecionados: varios(busca.p), percentuais, turmas: varios(busca.t), filtrouTurmas: um(busca.tf) === "1" };
+  return { de, ate, comRateio: busca.de ? um(busca.rateio) === "1" : true, selecionados: varios(busca.p), percentuais, turmas: varios(busca.t), filtrouTurmas: um(busca.tf) === "1", prof: um(busca.prof) };
 }
 
 export interface LinhaEntrada {
@@ -64,6 +68,10 @@ export interface LinhaTurma {
 
 export interface DadosRelatorio {
   periodo: string;
+  /** Nome do professor quando o relatório é de um professor (sem saídas). */
+  professor: string | null;
+  /** Como chamar a sobra do rateio: "Escola", ou "Não rateado" se a Escola já tem percentual. */
+  rotuloSobra: string;
   /** Nomes das turmas escolhidas, ou null quando são todas. */
   turmasEscolhidas: string[] | null;
   porTurma: LinhaTurma[];
@@ -76,28 +84,40 @@ export interface DadosRelatorio {
 export async function montarRelatorio(
   filtro: FiltroRelatorio,
   profissionais: { id: string; nome: string }[],
-  turmas: { id: string; nome: string }[],
+  turmasTodas: { id: string; nome: string; profissionalIds: string[] }[],
 ): Promise<{ dados?: DadosRelatorio; erro?: string }> {
   if (filtro.de > filtro.ate) return { erro: "O mês inicial deve ser anterior ou igual ao mês final." };
+  const professor = filtro.prof ? profissionais.find((p) => p.id === filtro.prof) ?? null : null;
+  if (filtro.prof && !professor) return { erro: "Professor não encontrado." };
+  // No relatório de um professor entram só as modalidades dele.
+  const turmas = professor ? turmasTodas.filter((t) => t.profissionalIds.includes(professor.id)) : turmasTodas;
+  if (professor && turmas.length === 0) return { erro: `${professor.nome} não tem modalidades (como responsável ou instrutor).` };
 
   let participantes: ParticipanteRateio[] | null = null;
   if (filtro.comRateio) {
     participantes = [];
     for (const id of filtro.selecionados) {
+      if (id === ESCOLA) {
+        const percentual = lerPercentual(filtro.percentuais[id] ?? "");
+        if (percentual === null) return { erro: "Informe um percentual válido para a Escola (ex.: 30 ou 33,33)." };
+        participantes.push({ profissionalId: ESCOLA, nome: "Escola", percentual });
+        continue;
+      }
       const prof = profissionais.find((p) => p.id === id);
       if (!prof) continue;
       const percentual = lerPercentual(filtro.percentuais[id] ?? "");
       if (percentual === null) return { erro: `Informe um percentual válido para ${prof.nome} (ex.: 30 ou 33,33).` };
       participantes.push({ profissionalId: id, nome: prof.nome, percentual });
     }
-    if (participantes.length === 0) return { erro: "Para mostrar o rateio, marque ao menos um profissional e informe o percentual." };
+    if (participantes.length === 0) return { erro: "Para mostrar o rateio, marque ao menos um professor (ou a Escola) e informe o percentual." };
   }
 
   // Turmas: sem filtro (ou com todas marcadas) entram todas as entradas.
-  const opcoes = [...turmas.map((t) => t.id), SEM_TURMA];
-  const marcadas = filtro.turmas.filter((t) => opcoes.includes(t));
-  if (filtro.filtrouTurmas && marcadas.length === 0) return { erro: "Marque ao menos uma modalidade." };
-  const todas = !filtro.filtrouTurmas || opcoes.every((o) => marcadas.includes(o));
+  const opcoes = [...turmas.map((t) => t.id), ...(professor ? [] : [SEM_TURMA])];
+  const marcadasForm = filtro.turmas.filter((t) => opcoes.includes(t));
+  if (filtro.filtrouTurmas && marcadasForm.length === 0) return { erro: "Marque ao menos uma modalidade." };
+  const marcadas = filtro.filtrouTurmas ? marcadasForm : opcoes;
+  const todas = !professor && opcoes.every((o) => marcadas.includes(o));
   const idsTurma = marcadas.filter((t) => t !== SEM_TURMA);
   const filtroTurma = todas
     ? {}
@@ -116,10 +136,13 @@ export async function montarRelatorio(
       orderBy: [{ competencia: "asc" }, { aluno: { nome: "asc" } }],
       include: { aluno: { select: { nome: true } }, turma: { select: { nome: true } } },
     }),
-    db.saida.findMany({
-      where: { data: { gte: inicio, lt: inicioDoMesSeguinte(fimMes) } },
-      orderBy: [{ data: "asc" }, { descricao: "asc" }],
-    }),
+    // Saídas são despesas gerais da escola: só entram no relatório geral.
+    professor
+      ? Promise.resolve([])
+      : db.saida.findMany({
+          where: { data: { gte: inicio, lt: inicioDoMesSeguinte(fimMes) } },
+          orderBy: [{ data: "asc" }, { descricao: "asc" }],
+        }),
   ]);
 
   let resultado: ResultadoRelatorio;
@@ -151,6 +174,8 @@ export async function montarRelatorio(
   return {
     dados: {
       periodo,
+      professor: professor?.nome ?? null,
+      rotuloSobra: participantes?.some((x) => x.profissionalId === ESCOLA) ? "Não rateado" : "Escola",
       turmasEscolhidas: todas
         ? null
         : marcadas.map((t) => (t === SEM_TURMA ? "Sem modalidade" : turmas.find((x) => x.id === t)!.nome)),
