@@ -12,7 +12,7 @@ import AccessTime from "@mui/icons-material/AccessTime";
 import { db } from "@/lib/db";
 import { exigirUsuario } from "@/lib/sessao";
 import { textoParaData } from "@/lib/datas";
-import { DIAS_SEMANA, corDaTurma, diaBr, diaDaSemana, lerDia, lerHora, montarChamada } from "@/lib/agenda";
+import { DIAS_SEMANA, aconteceNoDia, corDaTurma, diaBr, diaDaSemana, lerDia, lerHora, montarChamada } from "@/lib/agenda";
 import { Chamada } from "./Chamada";
 
 export default async function AulaPage({
@@ -31,7 +31,10 @@ export default async function AulaPage({
     include: {
       profissional: { select: { nome: true } },
       alunos: { where: { aluno: { ativo: true } }, include: { aluno: { select: { id: true, nome: true } } } },
-      horarios: { where: { diaSemana: diaDaSemana(dia), horaInicio: hora } },
+      horarios: {
+        where: { diaSemana: diaDaSemana(dia), horaInicio: hora },
+        include: { instrutores: { select: { nome: true }, orderBy: { nome: "asc" } } },
+      },
     },
   });
   if (!turma) notFound();
@@ -48,7 +51,9 @@ export default async function AulaPage({
     turma.alunos.map((m) => m.aluno),
     registros.map((r) => ({ alunoId: r.alunoId, nome: r.aluno.nome, presente: r.presente, avulso: r.avulso })),
   );
-  const horaFim = turma.horarios[0]?.horaFim;
+  const horario = turma.horarios.find((h) => aconteceNoDia(h, dia));
+  const horaFim = horario?.horaFim;
+  const professores = horario?.instrutores.length ? horario.instrutores.map((i) => i.nome).join(" · ") : turma.profissional?.nome;
 
   return (
     <>
@@ -66,9 +71,9 @@ export default async function AulaPage({
         </Stack>
         <Typography variant="h5" component="h2" sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{turma.nome}</Typography>
         <Typography color="text.secondary" sx={{ textTransform: "uppercase" }}>
-          {turma.profissional?.nome ?? "Sem professor"}
+          {professores ?? "Sem professor"}
         </Typography>
-        {turma.horarios.length === 0 && (
+        {!horario && (
           <Typography variant="body2" color="warning.main" sx={{ mt: 1 }}>
             Esta turma não tem aula fixa neste dia e hora (aula extra).
           </Typography>
@@ -80,7 +85,7 @@ export default async function AulaPage({
           turmaId={turma.id}
           dia={dia}
           hora={hora}
-          capacidade={turma.capacidade}
+          capacidade={horario?.vagas ?? turma.capacidade}
           linhas={linhas}
           alunos={todosAlunos}
         />

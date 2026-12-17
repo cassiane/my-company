@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  aconteceNoDia,
   aulasDoDia,
+  conferirFaixas,
+  proximasAulas,
+  somarMinutos,
   corDaTurma,
   diaBr,
   diaDaSemana,
@@ -74,5 +78,42 @@ describe("agenda: aulas e chamada", () => {
       { alunoId: "1", nome: "Bia", avulso: false, presente: null },
       { alunoId: "3", nome: "Carla", avulso: true, presente: null },
     ]);
+  });
+});
+
+describe("aulas recorrentes (Nova aula)", () => {
+  const base = { id: "h", turmaId: "t", diaSemana: 3, horaInicio: "15:00", horaFim: "16:00" };
+
+  it("respeita a vigência", () => {
+    const h = { ...base, dataInicio: new Date("2026-12-09T00:00:00Z"), dataFim: new Date("2026-12-23T00:00:00Z") };
+    expect(aconteceNoDia(h, "2026-12-02")).toBe(false);
+    expect(aconteceNoDia(h, "2026-12-09")).toBe(true);
+    expect(aconteceNoDia(h, "2026-12-23")).toBe(true);
+    expect(aconteceNoDia(h, "2026-12-30")).toBe(false);
+    expect(aconteceNoDia(h, "2026-12-10")).toBe(false); // quinta
+  });
+
+  it("quinzenal: semana sim, semana não, contando da semana de início", () => {
+    // início numa segunda (07/12); aula às quartas
+    const h = { ...base, quinzenal: true, dataInicio: new Date("2026-12-07T00:00:00Z") };
+    expect(proximasAulas(h, "2026-12-01", 3)).toEqual(["2026-12-09", "2026-12-23", "2027-01-06"]);
+  });
+
+  it("semanal sem datas continua como antes", () => {
+    expect(proximasAulas(base, "2026-12-14", 2)).toEqual(["2026-12-16", "2026-12-23"]);
+  });
+
+  it("somarMinutos fica entre 00:00 e 23:59", () => {
+    expect(somarMinutos("08:00", 15)).toBe("08:15");
+    expect(somarMinutos("00:10", -15)).toBe("00:00");
+    expect(somarMinutos("23:50", 15)).toBe("23:59");
+  });
+
+  it("conferirFaixas aponta problemas", () => {
+    expect(conferirFaixas({})).toMatch(/pelo menos um dia/);
+    expect(conferirFaixas({ 1: [] })).toMatch(/Segunda/);
+    expect(conferirFaixas({ 1: [{ inicio: "09:00", fim: "08:00" }] })).toMatch(/depois do início/);
+    expect(conferirFaixas({ 1: [{ inicio: "08:00", fim: "09:00" }, { inicio: "08:00", fim: "10:00" }] })).toMatch(/mesma hora/);
+    expect(conferirFaixas({ 1: [{ inicio: "08:00", fim: "09:00" }], 3: [{ inicio: "19:00", fim: "20:00" }] })).toBeNull();
   });
 });

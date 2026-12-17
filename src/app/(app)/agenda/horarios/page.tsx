@@ -19,7 +19,10 @@ export default async function HorariosPage() {
   const turmas = await db.turma.findMany({
     where: { ativa: true },
     orderBy: { nome: "asc" },
-    include: { profissional: { select: { nome: true } }, horarios: true },
+    include: {
+      profissional: { select: { nome: true } },
+      horarios: { include: { instrutores: { select: { nome: true }, orderBy: { nome: "asc" } } } },
+    },
   });
 
   return (
@@ -28,8 +31,8 @@ export default async function HorariosPage() {
         <Button component={NextLink} href="/agenda" variant="outlined" startIcon={<ArrowBack />}>Voltar para a agenda</Button>
       </Cabecalho>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
-        Cada horário se repete toda semana e aparece na agenda. O professor de cada turma e o número de vagas
-        ficam no cadastro da turma.
+        Cada horário se repete toda semana (ou a cada 15 dias) e aparece na agenda. Horários sem instrutor ou vagas
+        próprios usam o professor e as vagas do cadastro da turma. Para cadastrar vários de uma vez, use Nova aula na agenda.
       </Typography>
 
       {turmas.length === 0 ? (
