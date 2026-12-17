@@ -36,6 +36,7 @@ import {
 import { Cabecalho, Vazio } from "@/components/ui";
 import { SeloBeta } from "@/components/SeloBeta";
 import { FiltroProfessor } from "./FiltroProfessor";
+import { NovaAula } from "./NovaAula";
 
 type Modo = "dia" | "semana";
 
@@ -58,12 +59,22 @@ export default async function AgendaPage({
   const prof = sp.prof ?? "";
   const semana = semanaDe(dia);
 
-  const [horarios, profissionais] = await Promise.all([
+  // Filtro por professor: vale o instrutor da aula; se a aula não tem instrutor, vale o professor da turma.
+  const filtroProf =
+    prof === "sem"
+      ? { instrutores: { none: {} }, turma: { ativa: true, profissionalId: null } }
+      : prof
+        ? {
+            turma: { ativa: true },
+            OR: [{ instrutores: { some: { id: prof } } }, { instrutores: { none: {} }, turma: { profissionalId: prof } }],
+          }
+        : { turma: { ativa: true } };
+
+  const [horarios, profissionais, turmasAtivas] = await Promise.all([
     db.horarioTurma.findMany({
-      where: {
-        turma: { ativa: true, ...(prof === "sem" ? { profissionalId: null } : prof ? { profissionalId: prof } : {}) },
-      },
+      where: filtroProf,
       include: {
+        instrutores: { select: { nome: true }, orderBy: { nome: "asc" } },
         turma: {
           select: {
             id: true,
@@ -76,6 +87,7 @@ export default async function AgendaPage({
       },
     }),
     db.profissional.findMany({ where: { ativo: true }, orderBy: { nome: "asc" }, select: { id: true, nome: true } }),
+    db.turma.findMany({ where: { ativa: true }, orderBy: { nome: "asc" }, select: { id: true, nome: true, profissionalId: true, capacidade: true } }),
   ]);
 
   const presencas = await db.presenca.findMany({
@@ -97,7 +109,14 @@ export default async function AgendaPage({
   const aulas = (d: string) =>
     aulasDoDia(horarios, d).map((h) => {
       const c = contagem.get(chaveAula(h.turmaId, d, h.horaInicio)) ?? { presentes: 0, avulsos: 0 };
-      return { ...h, dia: d, inscritos: h.turma._count.alunos + c.avulsos, presentes: c.presentes };
+      return {
+        ...h,
+        dia: d,
+        inscritos: h.turma._count.alunos + c.avulsos,
+        presentes: c.presentes,
+        vagasAula: h.vagas ?? h.turma.capacidade,
+        professores: h.instrutores.length ? h.instrutores.map((i) => i.nome).join(" · ") : (h.turma.profissional?.nome ?? null),
+      };
     });
 
   const passo = modo === "semana" ? 7 : 1;
@@ -112,7 +131,8 @@ export default async function AgendaPage({
           </Stack>
         }
       >
-        <Button component={NextLink} href="/agenda/horarios" variant="contained" startIcon={<EditCalendarOutlined />}>
+        <NovaAula turmas={turmasAtivas} profissionais={profissionais} />
+        <Button component={NextLink} href="/agenda/horarios" variant="outlined" startIcon={<EditCalendarOutlined />}>
           Editar horários
         </Button>
       </Cabecalho>
@@ -173,8 +193,8 @@ export default async function AgendaPage({
       {horarios.length === 0 ? (
         <Paper>
           <Vazio>
-            Nenhum horário cadastrado{prof ? " para este professor" : ""}.{" "}
-            <NextLink href="/agenda/horarios">Cadastre os horários das turmas</NextLink> para montar a agenda.
+            Nenhum horário cadastrado{prof ? " para este professor" : ""}. Use <b>Nova aula</b> ou{" "}
+            <NextLink href="/agenda/horarios">edite os horários das turmas</NextLink> para montar a agenda.
           </Vazio>
         </Paper>
       ) : modo === "dia" ? (
@@ -203,6 +223,8 @@ type Aula = {
   horaFim: string | null;
   inscritos: number;
   presentes: number;
+  vagasAula: number | null;
+  professores: string | null;
   turma: { id: string; nome: string; capacidade: number | null; profissional: { nome: string } | null };
 };
 
@@ -231,7 +253,7 @@ function ListaDoDia({ aulas, compacta = false }: { aulas: Aula[]; compacta?: boo
                   <Box sx={{ minWidth: 0 }}>
                     <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{a.turma.nome}</Typography>
                     <Typography variant="body2" color="text.secondary" sx={{ textTransform: "uppercase", overflowWrap: "anywhere" }}>
-                      {a.turma.profissional?.nome ?? "Sem professor"}
+                      {a.professores ?? "Sem professor"}
                     </Typography>
                   </Box>
                   <Stack spacing={0.75} sx={{ alignItems: "flex-end", flexShrink: 0 }}>
@@ -249,8 +271,8 @@ function ListaDoDia({ aulas, compacta = false }: { aulas: Aula[]; compacta?: boo
                       <Chip
                         size="small"
                         icon={<PersonOutline />}
-                        label={a.turma.capacidade ? `${a.inscritos}/${a.turma.capacidade}` : a.inscritos}
-                        title={a.turma.capacidade ? "Alunos / vagas" : "Alunos"}
+                        label={a.vagasAula ? `${a.inscritos}/${a.vagasAula}` : a.inscritos}
+                        title={a.vagasAula ? "Alunos / vagas" : "Alunos"}
                       />
                     </Stack>
                   </Stack>

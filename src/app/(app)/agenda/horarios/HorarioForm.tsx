@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
 import MenuItem from "@mui/material/MenuItem";
@@ -12,6 +13,7 @@ import DeleteOutline from "@mui/icons-material/DeleteOutlined";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import Add from "@mui/icons-material/Add";
 import { DIAS_SEMANA } from "@/lib/agenda";
+import { formatarData } from "@/lib/datas";
 import type { EstadoForm } from "@/lib/form";
 import { atualizarHorario, criarHorario, excluirHorario } from "../actions";
 
@@ -31,7 +33,31 @@ function Campos({ diaSemana, horaInicio, horaFim, prefixo }: { diaSemana?: numbe
 }
 
 /** Um horário já cadastrado: muda e salva, ou exclui. */
-export function HorarioExistente({ horario }: { horario: { id: string; diaSemana: number; horaInicio: string; horaFim: string | null } }) {
+type HorarioLista = {
+  id: string;
+  diaSemana: number;
+  horaInicio: string;
+  horaFim: string | null;
+  quinzenal?: boolean;
+  dataInicio?: Date | null;
+  dataFim?: Date | null;
+  vagas?: number | null;
+  vagasExperimentais?: number | null;
+  instrutores?: { nome: string }[];
+};
+
+/** Detalhes do assistente "Nova aula": quinzenal, vigência, vagas e instrutores. */
+function detalhes(h: HorarioLista): string {
+  const partes: string[] = [];
+  if (h.quinzenal) partes.push("Quinzenal");
+  if (h.dataInicio && h.dataFim) partes.push(`${formatarData(h.dataInicio)} a ${formatarData(h.dataFim)}`);
+  else if (h.dataFim) partes.push(`até ${formatarData(h.dataFim)}`);
+  if (h.vagas) partes.push(`${h.vagas} vagas${h.vagasExperimentais ? ` (${h.vagasExperimentais} exp.)` : ""}`);
+  if (h.instrutores?.length) partes.push(h.instrutores.map((i) => i.nome).join(", "));
+  return partes.join(" · ");
+}
+
+export function HorarioExistente({ horario }: { horario: HorarioLista }) {
   const [estado, enviar, enviando] = useActionState<EstadoForm, FormData>(atualizarHorario.bind(null, horario.id), undefined);
   const [excluindo, iniciar] = useTransition();
   const [editando, setEditando] = useState(false);
@@ -43,10 +69,15 @@ export function HorarioExistente({ horario }: { horario: { id: string; diaSemana
   if (!editando) {
     return (
       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-        <Typography sx={{ flex: 1, minWidth: 0 }}>
-          <b>{DIAS_SEMANA[horario.diaSemana]}</b> · {horario.horaInicio}
-          {horario.horaFim ? `–${horario.horaFim}` : ""}
-        </Typography>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography>
+            <b>{DIAS_SEMANA[horario.diaSemana]}</b> · {horario.horaInicio}
+            {horario.horaFim ? `–${horario.horaFim}` : ""}
+          </Typography>
+          {detalhes(horario) && (
+            <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>{detalhes(horario)}</Typography>
+          )}
+        </Box>
         <IconButton size="small" aria-label="Editar horário" title="Editar horário" onClick={() => setEditando(true)}>
           <EditOutlined fontSize="small" />
         </IconButton>
@@ -66,7 +97,7 @@ export function HorarioExistente({ horario }: { horario: { id: string; diaSemana
   return (
     <form action={enviar}>
       <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { sm: "center" } }}>
-        <Campos prefixo={horario.id} {...horario} />
+        <Campos prefixo={horario.id} diaSemana={horario.diaSemana} horaInicio={horario.horaInicio} horaFim={horario.horaFim} />
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <Button type="submit" variant="contained" size="small" disabled={enviando}>Salvar</Button>
           <Button size="small" onClick={() => setEditando(false)}>Cancelar</Button>

@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { texto, type EstadoForm } from "@/lib/form";
 import { exigirUsuario } from "@/lib/sessao";
 import { textoParaData } from "@/lib/datas";
-import { lerDia, lerHora } from "@/lib/agenda";
+import { conferirFaixas, lerDia, lerHora, type Faixa } from "@/lib/agenda";
 
 /** Professores, financeiro e administração podem editar a agenda e fazer a chamada. */
 
@@ -103,4 +103,71 @@ export async function removerAvulso(turmaId: string, dia: string, hora: string, 
   const aula = lerAula(turmaId, dia, hora);
   await db.presenca.deleteMany({ where: { ...aula, alunoId, avulso: true } });
   revalidatePath("/agenda", "layout");
+}
+
+// ---------- Assistente "Nova aula" ----------
+
+/** Cria uma turma (modalidade) só com o nome, a partir do assistente. */
+export async function criarModalidade(nome: string): Promise<{ erro?: string; turma?: { id: string; nome: string; profissionalId: string | null; capacidade: number | null } }> {
+  await exigirUsuario();
+  const n = nome.trim();
+  if (!n) return { erro: "Informe o nome da modalidade." };
+  const turma = await db.turma.create({ data: { nome: n }, select: { id: true, nome: true, profissionalId: true, capacidade: true } });
+  revalidatePath("/turmas");
+  return { turma };
+}
+
+export interface NovaAulaDados {
+  turmaId: string;
+  instrutorIds: string[];
+  vagas: number;
+  vagasExperimentais: number;
+  quinzenal: boolean;
+  dataInicio: string; // "AAAA-MM-DD"
+  dataFim: string | null;
+  dias: Record<number, Faixa[]>; // 0 = domingo ... 6 = sábado
+}
+
+/** Cria um horário recorrente para cada faixa de cada dia escolhido. */
+export async function criarAulaRecorrente(dados: NovaAulaDados): Promise<{ erro?: string; criados?: number }> {
+  await exigirUsuario();
+  const turma = await db.turma.findUnique({ where: { id: dados.turmaId }, select: { id: true } });
+  if (!turma) return { erro: "Escolha a modalidade." };
+  const instrutorIds = [...new Set(dados.instrutorIds)];
+  if (instrutorIds.length === 0) return { erro: "Escolha pelo menos um instrutor." };
+  const achados = await db.profissional.count({ where: { id: { in: instrutorIds } } });
+  if (achados !== instrutorIds.length) return { erro: "Instrutor não encontrado." };
+  if (!Number.isInteger(dados.vagas) || dados.vagas < 1) return { erro: "Informe o total de vagas." };
+  if (!Number.isInteger(dados.vagasExperimentais) || dados.vagasExperimentais < 0 || dados.vagasExperimentais > dados.vagas) {
+    return { erro: "As vagas experimentais não podem passar do total de vagas." };
+  }
+  const dias: Record<number, Faixa[]> = {};
+  for (const [d, faixas] of Object.entries(dados.dias ?? {})) {
+    const n = Number(d);
+    if (!Number.isInteger(n) || n < 0 || n > 6 || !Array.isArray(faixas)) return { erro: "Dia da semana inválido." };
+    dias[n] = faixas.map((f) => ({ inicio: lerHora(f.inicio) ?? "", fim: lerHora(f.fim) ?? "" }));
+  }
+  const problema = conferirFaixas(dias);
+  if (problema) return { erro: problema };
+  const inicio = lerDia(dados.dataInicio);
+  if (!inicio) return { erro: "Informe a data de início." };
+  const fim = dados.dataFim ? lerDia(dados.dataFim) : null;
+  if (dados.dataFim && !fim) return { erro: "Data de término inválida." };
+  if (fim && fim < inicio) return { erro: "A data de término precisa ser depois da data de início." };
+
+  const comuns = {
+    turmaId: turma.id,
+    quinzenal: Boolean(dados.quinzenal),
+    dataInicio: textoParaData(inicio)!,
+    dataFim: fim ? textoParaData(fim)! : null,
+    vagas: dados.vagas,
+    vagasExperimentais: dados.vagasExperimentais,
+    instrutores: { connect: instrutorIds.map((id) => ({ id })) },
+  };
+  const criar = Object.entries(dias).flatMap(([d, faixas]) =>
+    faixas.map((f) => db.horarioTurma.create({ data: { ...comuns, diaSemana: Number(d), horaInicio: f.inicio, horaFim: f.fim } })),
+  );
+  await db.$transaction(criar);
+  revalidatePath("/agenda", "layout");
+  return { criados: criar.length };
 }

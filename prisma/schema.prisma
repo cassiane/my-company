@@ -54,21 +54,21 @@ model Aluno {
 }
 
 model Turma {
-  id             String        @id @default(cuid())
+  id             String         @id @default(cuid())
   nome           String
   descricao      String?
   diasHorario    String? // ex.: "Seg e Qua, 18h–19h"
-  ativa          Boolean       @default(true)
+  ativa          Boolean        @default(true)
   // Número de vagas por aula (opcional). Aparece na agenda como "alunos/vagas".
   capacidade     Int?
   profissionalId String?
-  profissional   Profissional? @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
+  profissional   Profissional?  @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
   alunos         Matricula[]
   entradas       Entrada[]
   horarios       HorarioTurma[]
   presencas      Presenca[]
-  criadoEm       DateTime      @default(now())
-  atualizadoEm   DateTime      @updatedAt
+  criadoEm       DateTime       @default(now())
+  atualizadoEm   DateTime       @updatedAt
 }
 
 // Liga alunos a turmas (um aluno pode estar em várias turmas).
@@ -83,16 +83,17 @@ model Matricula {
 }
 
 model Profissional {
-  id           String   @id @default(cuid())
+  id           String         @id @default(cuid())
   nome         String
   funcao       String? // ex.: "Professora", "Coordenador"
-  cpf          String?  @unique
+  cpf          String?        @unique
   telefone     String?
   email        String?
-  ativo        Boolean  @default(true)
+  ativo        Boolean        @default(true)
   turmas       Turma[]
-  criadoEm     DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
+  horarios     HorarioTurma[] @relation("InstrutoresHorario")
+  criadoEm     DateTime       @default(now())
+  atualizadoEm DateTime       @updatedAt
 }
 
 enum FormaPagamento {
@@ -207,13 +208,20 @@ model ChaveAssistente {
 
 // Horário semanal de uma turma (ex.: toda quarta às 15:00).
 model HorarioTurma {
-  id         String   @id @default(cuid())
-  turmaId    String
-  turma      Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
-  diaSemana  Int // 0 = domingo ... 6 = sábado
-  horaInicio String // "HH:MM"
-  horaFim    String? // "HH:MM"
-  criadoEm   DateTime @default(now())
+  id                 String         @id @default(cuid())
+  turmaId            String
+  turma              Turma          @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  diaSemana          Int // 0 = domingo ... 6 = sábado
+  horaInicio         String // "HH:MM"
+  horaFim            String? // "HH:MM"
+  // Cadastro pelo assistente "Nova aula" (todos opcionais; sem eles vale o da turma).
+  quinzenal          Boolean        @default(false) // true = semana sim, semana não, contando da dataInicio
+  dataInicio         DateTime?      @db.Date // vigência: a partir de
+  dataFim            DateTime?      @db.Date // vigência: até (vazio = sem fim)
+  vagas              Int? // vagas desta aula (vazio = vagas da turma)
+  vagasExperimentais Int? // das vagas, quantas podem ser de aula experimental
+  instrutores        Profissional[] @relation("InstrutoresHorario") // vazio = professor da turma
+  criadoEm           DateTime       @default(now())
 
   @@index([diaSemana])
   @@index([turmaId])
@@ -222,19 +230,19 @@ model HorarioTurma {
 // Chamada: presença (ou falta) de um aluno numa aula (turma + dia + hora).
 // avulso = aluno que não é da turma, incluído só nessa aula.
 model Presenca {
-  id               String   @id @default(cuid())
-  turmaId          String
-  turma            Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
-  data             DateTime @db.Date
-  hora             String // "HH:MM" (início da aula)
-  alunoId          String
-  aluno            Aluno    @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  id              String   @id @default(cuid())
+  turmaId         String
+  turma           Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  data            DateTime @db.Date
+  hora            String // "HH:MM" (início da aula)
+  alunoId         String
+  aluno           Aluno    @relation(fields: [alunoId], references: [id], onDelete: Cascade)
   // null = ainda não marcado (só acontece com avulso)
-  presente         Boolean?
-  avulso           Boolean  @default(false)
-  registradoPorId  String?
-  registradoPor    Usuario? @relation(fields: [registradoPorId], references: [id], onDelete: SetNull)
-  atualizadoEm     DateTime @updatedAt
+  presente        Boolean?
+  avulso          Boolean  @default(false)
+  registradoPorId String?
+  registradoPor   Usuario? @relation(fields: [registradoPorId], references: [id], onDelete: SetNull)
+  atualizadoEm    DateTime @updatedAt
 
   @@unique([turmaId, data, hora, alunoId])
   @@index([data])

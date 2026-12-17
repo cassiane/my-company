@@ -73,14 +73,78 @@ export interface Horario {
   diaSemana: number;
   horaInicio: string;
   horaFim: string | null;
+  quinzenal?: boolean;
+  dataInicio?: Date | null;
+  dataFim?: Date | null;
+}
+
+const paraDia = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Semanas inteiras entre a semana (seg–dom) de `de` e a de `ate`. */
+export function semanasEntre(de: string, ate: string): number {
+  const ms = Date.parse(`${semanaDe(ate)[0]}T00:00:00Z`) - Date.parse(`${semanaDe(de)[0]}T00:00:00Z`);
+  return Math.round(ms / (7 * 24 * 60 * 60 * 1000));
+}
+
+/**
+ * true se o horário tem aula no dia: mesmo dia da semana, dentro da vigência
+ * e, se for quinzenal, numa semana par contando da semana da data de início.
+ */
+export function aconteceNoDia(h: Horario, dia: string): boolean {
+  if (h.diaSemana !== diaDaSemana(dia)) return false;
+  const ini = h.dataInicio ? paraDia(h.dataInicio) : null;
+  if (ini && dia < ini) return false;
+  if (h.dataFim && dia > paraDia(h.dataFim)) return false;
+  if (h.quinzenal && ini && semanasEntre(ini, dia) % 2 !== 0) return false;
+  return true;
 }
 
 /** Horários que acontecem no dia, em ordem de hora. */
 export function aulasDoDia<H extends Horario>(horarios: H[], dia: string): H[] {
-  const ds = diaDaSemana(dia);
   return horarios
-    .filter((h) => h.diaSemana === ds)
+    .filter((h) => aconteceNoDia(h, dia))
     .sort((a, b) => a.horaInicio.localeCompare(b.horaInicio));
+}
+
+/** Próximas datas (a partir de `desde`) em que o horário tem aula. */
+export function proximasAulas(h: Horario, desde: string, quantas: number): string[] {
+  const datas: string[] = [];
+  for (let i = 0, d = desde; i < 400 && datas.length < quantas; i++, d = somarDias(d, 1)) {
+    if (aconteceNoDia(h, d)) datas.push(d);
+  }
+  return datas;
+}
+
+/** Soma minutos a "HH:MM", sem passar de 00:00 a 23:59. */
+export function somarMinutos(hora: string, minutos: number): string {
+  const [h, m] = hora.split(":").map(Number);
+  const total = Math.min(23 * 60 + 59, Math.max(0, h * 60 + m + minutos));
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
+export interface Faixa {
+  inicio: string;
+  fim: string;
+}
+
+/**
+ * Confere as faixas de horário de cada dia escolhido no assistente "Nova aula".
+ * Devolve a mensagem do primeiro problema, ou null se está tudo certo.
+ */
+export function conferirFaixas(dias: Record<number, Faixa[]>): string | null {
+  const escolhidos = Object.keys(dias).map(Number);
+  if (escolhidos.length === 0) return "Escolha pelo menos um dia.";
+  for (const d of escolhidos) {
+    const faixas = dias[d];
+    if (faixas.length === 0) return `Adicione um horário na ${DIAS_SEMANA[d]}.`;
+    for (const f of faixas) {
+      if (!lerHora(f.inicio) || !lerHora(f.fim)) return `Horário incompleto na ${DIAS_SEMANA[d]}.`;
+      if (f.fim <= f.inicio) return `Na ${DIAS_SEMANA[d]}, o fim precisa ser depois do início.`;
+    }
+    const inicios = faixas.map((f) => f.inicio);
+    if (new Set(inicios).size !== inicios.length) return `Há dois horários começando na mesma hora na ${DIAS_SEMANA[d]}.`;
+  }
+  return null;
 }
 
 /** Chave de uma aula: turma + dia + hora. */
