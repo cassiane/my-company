@@ -3,7 +3,7 @@ import { paginaInicial, podeAcessar, veFinanceiro } from "./token";
 
 describe("podeAcessar", () => {
   it("professor só vê a agenda e a chamada", () => {
-    for (const c of ["/agenda", "/agenda/aula"]) {
+    for (const c of ["/agenda", "/agenda/aula", "/agenda/compromisso/novo", "/relatorios", "/relatorios/abc"]) {
       expect(podeAcessar("PROFESSOR", c)).toBe(true);
     }
     for (const c of ["/", "/suporte", "/suporte/novo", "/agenda/horarios", "/alunos", "/alunos/novo", "/turmas", "/turmas/abc", "/matriculas", "/entradas", "/saidas", "/profissionais", "/relatorio", "/usuarios", "/agendaX"]) {

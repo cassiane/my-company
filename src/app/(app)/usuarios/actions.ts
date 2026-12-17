@@ -9,6 +9,16 @@ import { exigirAdmin } from "@/lib/sessao";
 import { lerPapel, validarSenha } from "@/lib/usuarios";
 import { novaChave, resumoChave } from "@/lib/chaveAssistente";
 
+/** Profissional ligado ao acesso (vazio = nenhum). Um profissional só pode ter um acesso. */
+async function lerProfissional(form: FormData, usuarioId?: string): Promise<{ profissionalId: string | null } | { erro: string }> {
+  const profissionalId = texto(form, "profissionalId") || null;
+  if (!profissionalId) return { profissionalId };
+  const prof = await db.profissional.findUnique({ where: { id: profissionalId }, select: { nome: true, usuario: { select: { id: true, nome: true } } } });
+  if (!prof) return { erro: "Profissional não encontrado." };
+  if (prof.usuario && prof.usuario.id !== usuarioId) return { erro: `${prof.nome} já está ligado(a) ao acesso de ${prof.usuario.nome}.` };
+  return { profissionalId };
+}
+
 export async function criarUsuario(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   await exigirAdmin();
   const nome = texto(form, "nome");
@@ -21,8 +31,10 @@ export async function criarUsuario(_: EstadoForm, form: FormData): Promise<Estad
   if (await db.usuario.findUnique({ where: { email } })) {
     return { erro: "Já existe um acesso com este e-mail." };
   }
+  const prof = await lerProfissional(form);
+  if ("erro" in prof) return prof;
   await db.usuario.create({
-    data: { nome, email, papel, senhaHash: await bcrypt.hash(texto(form, "senha"), 10) },
+    data: { nome, email, papel, profissionalId: prof.profissionalId, senhaHash: await bcrypt.hash(texto(form, "senha"), 10) },
   });
   revalidatePath("/usuarios");
   redirect("/usuarios");
@@ -51,7 +63,9 @@ export async function atualizarUsuario(id: string, _: EstadoForm, form: FormData
     senhaHash = await bcrypt.hash(novaSenha, 10);
   }
 
-  await db.usuario.update({ where: { id }, data: { nome, email, papel, ativo, ...(senhaHash && { senhaHash }) } });
+  const prof = await lerProfissional(form, id);
+  if ("erro" in prof) return prof;
+  await db.usuario.update({ where: { id }, data: { nome, email, papel, ativo, profissionalId: prof.profissionalId, ...(senhaHash && { senhaHash }) } });
   revalidatePath("/usuarios");
   redirect("/usuarios");
 }

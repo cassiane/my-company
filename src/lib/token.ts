@@ -42,10 +42,10 @@ export async function lerSessao(token: string | undefined): Promise<DadosSessao 
 }
 
 // Suporte (abrir pedidos e conversar) é da equipe; o quadro é só da administração.
-// Professores: só a agenda (ver aulas, fazer a chamada, incluir aluno experimental).
-const AREAS_PROFESSOR = ["/agenda"];
+// Professores: só a agenda (aulas, chamada, aluno experimental, compromissos) e os relatórios enviados a eles.
+const AREAS_PROFESSOR = ["/agenda", "/relatorios"];
 const SO_EQUIPE = ["/agenda/horarios"];
-const AREAS_FINANCEIRO = ["/agenda", "/suporte", "/alunos", "/turmas", "/matriculas", "/profissionais", "/entradas", "/saidas", "/relatorio"];
+const AREAS_FINANCEIRO = ["/agenda", "/relatorios", "/suporte", "/alunos", "/turmas", "/matriculas", "/profissionais", "/entradas", "/saidas", "/relatorio"];
 
 function dentroDe(caminho: string, areas: string[]) {
   return areas.some((a) => caminho === a || caminho.startsWith(`${a}/`));

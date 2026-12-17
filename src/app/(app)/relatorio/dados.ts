@@ -83,6 +83,37 @@ export interface DadosRelatorio {
   saidasPorCategoria: { categoria: string; valorCentavos: number }[];
 }
 
+/** Profissionais e modalidades usados no relatório (com os professores de cada modalidade). */
+export async function carregarBase(selecionados: string[]) {
+  const profissionais = await db.profissional.findMany({
+    where: { OR: [{ ativo: true }, { id: { in: selecionados } }] },
+    orderBy: { nome: "asc" },
+    select: { id: true, nome: true, funcao: true },
+  });
+  const turmasDb = await db.turma.findMany({
+    orderBy: [{ ativa: "desc" }, { nome: "asc" }],
+    select: { id: true, nome: true, ativa: true, profissionalId: true, horarios: { select: { instrutores: { select: { id: true } } } } },
+  });
+  // Professores de cada modalidade: o responsável e os instrutores das aulas.
+  const turmas = turmasDb.map((t) => ({
+    id: t.id,
+    nome: t.nome,
+    ativa: t.ativa,
+    profissionalIds: [...new Set([...(t.profissionalId ? [t.profissionalId] : []), ...t.horarios.flatMap((h) => h.instrutores.map((i) => i.id))])],
+  }));
+  return { profissionais, turmas };
+}
+
+/** Converte a consulta da URL (?de=...&p=...) no formato de busca do relatório. */
+export function consultaParaBusca(consulta: string): Busca {
+  const busca: Busca = {};
+  for (const [k, v] of new URLSearchParams(consulta)) {
+    const atual = busca[k];
+    busca[k] = atual === undefined ? v : Array.isArray(atual) ? [...atual, v] : [atual, v];
+  }
+  return busca;
+}
+
 export async function montarRelatorio(
   filtro: FiltroRelatorio,
   profissionais: { id: string; nome: string }[],

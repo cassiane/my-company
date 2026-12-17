@@ -8,15 +8,17 @@ import { atualizarUsuario } from "../actions";
 
 export default async function EditarUsuarioPage({ params }: { params: Promise<{ id: string }> }) {
   await exigirAdmin();
+  const profissionaisTodos = await db.profissional.findMany({ orderBy: { nome: "asc" }, select: { id: true, nome: true, ativo: true } });
   const { id } = await params;
   const usuario = await db.usuario.findUnique({ where: { id } });
   if (!usuario) notFound();
+  const profissionais = profissionaisTodos.filter((p) => p.ativo || p.id === usuario.profissionalId);
   return (
     <>
       <Cabecalho titulo={usuario.nome} />
       <Cartao>
         <Formulario acao={atualizarUsuario.bind(null, id)}>
-          <UsuarioCampos usuario={usuario} />
+          <UsuarioCampos usuario={usuario} profissionais={profissionais} />
         </Formulario>
       </Cartao>
     </>

@@ -21,16 +21,21 @@ enum Papel {
 
 // Pessoa que faz login no sistema.
 model Usuario {
-  id        String           @id @default(cuid())
-  nome      String
-  email     String           @unique
-  senhaHash String
-  papel     Papel            @default(PROFESSOR)
-  ativo     Boolean          @default(true)
-  criadoEm  DateTime         @default(now())
-  pedidos   Pedido[]
-  mensagens MensagemPedido[]
-  presencas Presenca[]
+  id                 String             @id @default(cuid())
+  nome               String
+  email              String             @unique
+  senhaHash          String
+  papel              Papel              @default(PROFESSOR)
+  ativo              Boolean            @default(true)
+  criadoEm           DateTime           @default(now())
+  pedidos            Pedido[]
+  mensagens          MensagemPedido[]
+  presencas          Presenca[]
+  compromissos       Compromisso[]
+  // Professor: cadastro de profissional deste acesso (para ver os relatórios enviados a ele).
+  profissionalId     String?            @unique
+  profissional       Profissional?      @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
+  relatoriosEnviados RelatorioEnviado[]
 }
 
 model Aluno {
@@ -53,23 +58,24 @@ model Aluno {
 }
 
 model Turma {
-  id                  String         @id @default(cuid())
+  id                  String           @id @default(cuid())
   nome                String
   descricao           String?
   diasHorario         String? // ex.: "Seg e Qua, 18h–19h"
-  ativa               Boolean        @default(true)
+  ativa               Boolean          @default(true)
   // Número de vagas por aula (opcional). Aparece na agenda como "alunos/vagas".
   capacidade          Int?
   // Valor da mensalidade da turma, para pré-preencher novas entradas.
   mensalidadeCentavos Int?
   profissionalId      String?
-  profissional        Profissional?  @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
+  profissional        Profissional?    @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
   alunos              Matricula[]
   entradas            Entrada[]
   horarios            HorarioTurma[]
   presencas           Presenca[]
-  criadoEm            DateTime       @default(now())
-  atualizadoEm        DateTime       @updatedAt
+  observacoesAulas    ObservacaoAula[]
+  criadoEm            DateTime         @default(now())
+  atualizadoEm        DateTime         @updatedAt
 }
 
 enum SituacaoMatricula {
@@ -115,17 +121,19 @@ model Renovacao {
 }
 
 model Profissional {
-  id           String         @id @default(cuid())
+  id           String             @id @default(cuid())
   nome         String
   funcao       String? // ex.: "Professora", "Coordenador"
-  cpf          String?        @unique
+  cpf          String?            @unique
   telefone     String?
   email        String?
-  ativo        Boolean        @default(true)
+  ativo        Boolean            @default(true)
   turmas       Turma[]
-  horarios     HorarioTurma[] @relation("InstrutoresHorario")
-  criadoEm     DateTime       @default(now())
-  atualizadoEm DateTime       @updatedAt
+  horarios     HorarioTurma[]     @relation("InstrutoresHorario")
+  usuario      Usuario?
+  relatorios   RelatorioEnviado[]
+  criadoEm     DateTime           @default(now())
+  atualizadoEm DateTime           @updatedAt
 }
 
 enum FormaPagamento {
@@ -293,4 +301,48 @@ model Presenca {
 
   @@unique([turmaId, data, hora, alunoId])
   @@index([data])
+}
+
+// Compromisso pessoal de um usuário na agenda (só ele vê).
+model Compromisso {
+  id          String   @id @default(cuid())
+  usuarioId   String
+  usuario     Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  titulo      String
+  data        DateTime @db.Date
+  horaInicio  String // "HH:MM"
+  horaFim     String // "HH:MM"
+  observacoes String?
+  criadoEm    DateTime @default(now())
+
+  @@index([usuarioId, data])
+}
+
+// Observações de uma aula (modalidade + dia + hora), escritas na lista de presença.
+model ObservacaoAula {
+  id           String   @id @default(cuid())
+  turmaId      String
+  turma        Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  data         DateTime @db.Date
+  hora         String // "HH:MM" (início da aula)
+  texto        String
+  atualizadoEm DateTime @updatedAt
+
+  @@unique([turmaId, data, hora])
+}
+
+// Relatório de um professor enviado pela administração/financeiro: cópia fixa do
+// relatório no momento do envio (o professor vê em "Relatórios").
+model RelatorioEnviado {
+  id             String       @id @default(cuid())
+  profissionalId String
+  profissional   Profissional @relation(fields: [profissionalId], references: [id], onDelete: Cascade)
+  periodo        String // ex.: "dezembro de 2026"
+  mesInicio      DateTime     @db.Date
+  dados          Json // DadosRelatorio
+  enviadoPorId   String?
+  enviadoPor     Usuario?     @relation(fields: [enviadoPorId], references: [id], onDelete: SetNull)
+  criadoEm       DateTime     @default(now())
+
+  @@index([profissionalId, criadoEm])
 }
