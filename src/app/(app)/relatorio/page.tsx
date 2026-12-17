@@ -72,7 +72,9 @@ export default async function RelatorioPage({ searchParams }: { searchParams: Pr
           <Grid container spacing={2} sx={{ mt: "0 !important" }}>
             <Numero rotulo="Total de entradas" valor={formatarReais(r.totalEntradasCentavos)} />
             {!dados.professor && <Numero rotulo="Total de saídas" valor={formatarReais(r.totalSaidasCentavos)} />}
-            {!dados.professor && <Numero rotulo="Saldo" valor={formatarReais(r.saldoCentavos)} negativo={r.saldoCentavos < 0} />}
+            {!dados.professor && (
+              <Numero rotulo="Saldo escola" valor={formatarReais(dados.saldoEscolaCentavos)} negativo={dados.saldoEscolaCentavos < 0} />
+            )}
           </Grid>
 
           {dados.rateio && (

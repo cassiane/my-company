@@ -72,6 +72,8 @@ export interface DadosRelatorio {
   professor: string | null;
   /** Rateio por modalidade (null = sem rateio). */
   rateio: ResultadoRateioModalidade | null;
+  /** Saldo da Escola = parte da Escola (todas as entradas, se não houver rateio) − saídas. */
+  saldoEscolaCentavos: number;
   /** Nomes das turmas escolhidas, ou null quando são todas. */
   turmasEscolhidas: string[] | null;
   porTurma: LinhaTurma[];
@@ -187,6 +189,7 @@ export async function montarRelatorio(
       periodo,
       professor: professor?.nome ?? null,
       rateio,
+      saldoEscolaCentavos: (rateio ? rateio.escolaCentavos : resultado.totalEntradasCentavos) - resultado.totalSaidasCentavos,
       turmasEscolhidas: todas
         ? null
         : marcadas.map((t) => (t === SEM_TURMA ? "Sem modalidade" : turmas.find((x) => x.id === t)!.nome)),
