@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { DIA_LIMITE_RENOVACAO, devePausar, hojeSP } from "@/lib/matriculas";
+import { DIA_LIMITE_RENOVACAO, PRIMEIRO_MES_RENOVACAO, devePausar, hojeSP } from "@/lib/matriculas";
 
 /**
  * Pausa as matrículas ativas que não foram renovadas até o dia 10 do mês.
@@ -7,6 +7,7 @@ import { DIA_LIMITE_RENOVACAO, devePausar, hojeSP } from "@/lib/matriculas";
  */
 export async function pausarNaoRenovadas(): Promise<void> {
   const hoje = hojeSP();
+  if (hoje.slice(0, 7) < PRIMEIRO_MES_RENOVACAO) return;
   if (Number(hoje.slice(8, 10)) <= DIA_LIMITE_RENOVACAO) return;
   const mes = new Date(`${hoje.slice(0, 7)}-01T00:00:00Z`);
   const [ativas, renovadas] = await Promise.all([

@@ -7,6 +7,13 @@ import type { SituacaoMatricula } from "@prisma/client";
 
 export const DIA_LIMITE_RENOVACAO = 10;
 
+/**
+ * Primeiro mês ("AAAA-MM") em que a renovação é cobrada e a pausa automática vale.
+ * As matrículas começaram a ser usadas em dez/2026, depois do dia 10; por isso
+ * ninguém é pausado nem aparece como atrasado antes de janeiro/2027.
+ */
+export const PRIMEIRO_MES_RENOVACAO = "2027-01";
+
 export const SITUACOES: { valor: SituacaoMatricula; nome: string; cor: "success" | "warning" | "default" }[] = [
   { valor: "ATIVA", nome: "Ativa", cor: "success" },
   { valor: "PAUSADA", nome: "Pausada", cor: "warning" },
@@ -36,6 +43,7 @@ type MatriculaBasica = { turmaId: string; situacao: SituacaoMatricula; dataInici
  */
 export function devePausar(m: MatriculaBasica, renovadas: Set<string>, hoje: string): boolean {
   if (m.situacao !== "ATIVA") return false;
+  if (hoje.slice(0, 7) < PRIMEIRO_MES_RENOVACAO) return false;
   if (Number(hoje.slice(8, 10)) <= DIA_LIMITE_RENOVACAO) return false;
   if (m.dataInicio.toISOString().slice(0, 7) >= hoje.slice(0, 7)) return false;
   return !renovadas.has(m.turmaId);
@@ -55,6 +63,7 @@ export function estadoRenovacao(m: MatriculaBasica, renovada: boolean, mes: stri
   if (m.situacao === "CANCELADA") return "nao_se_aplica";
   const inicio = m.dataInicio.toISOString().slice(0, 7);
   if (inicio > mes) return "nao_se_aplica";
+  if (mes < PRIMEIRO_MES_RENOVACAO) return "pendente";
   const mesHoje = hoje.slice(0, 7);
   if (mes > mesHoje) return "pendente";
   if (mes === mesHoje && (Number(hoje.slice(8, 10)) <= DIA_LIMITE_RENOVACAO || inicio === mes)) return "pendente";
