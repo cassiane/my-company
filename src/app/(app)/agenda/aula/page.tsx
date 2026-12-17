@@ -15,6 +15,8 @@ import { exigirUsuario } from "@/lib/sessao";
 import { textoParaData } from "@/lib/datas";
 import { DIAS_SEMANA, aconteceNoDia, corDaTurma, diaBr, diaDaSemana, lerDia, lerHora, montarChamada } from "@/lib/agenda";
 import { Chamada } from "./Chamada";
+import { ObservacoesAula } from "./ObservacoesAula";
+import { salvarObservacaoAula } from "../actions";
 
 export default async function AulaPage({
   searchParams,
@@ -41,12 +43,13 @@ export default async function AulaPage({
   });
   if (!turma) notFound();
 
-  const [registros, todosAlunos] = await Promise.all([
+  const [registros, todosAlunos, observacao] = await Promise.all([
     db.presenca.findMany({
       where: { turmaId: turma.id, data: textoParaData(dia)!, hora },
       include: { aluno: { select: { nome: true } } },
     }),
     db.aluno.findMany({ where: { ativo: true }, orderBy: { nome: "asc" }, select: { id: true, nome: true } }),
+    db.observacaoAula.findUnique({ where: { turmaId_data_hora: { turmaId: turma.id, data: textoParaData(dia)!, hora } } }),
   ]);
 
   const linhas = montarChamada(
@@ -91,6 +94,7 @@ export default async function AulaPage({
           linhas={linhas}
           alunos={todosAlunos}
         />
+        <ObservacoesAula acao={salvarObservacaoAula.bind(null, turma.id, dia, hora)} texto={observacao?.texto ?? ""} />
       </Box>
     </>
   );

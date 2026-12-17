@@ -6,11 +6,12 @@ import FormLabel from "@mui/material/FormLabel";
 import Grid from "@mui/material/Grid";
 import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
+import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { PAPEIS } from "@/lib/usuarios";
 
-export function UsuarioCampos({ usuario }: { usuario?: Usuario }) {
+export function UsuarioCampos({ usuario, profissionais }: { usuario?: Usuario; profissionais: { id: string; nome: string }[] }) {
   return (
     <Grid container spacing={2}>
       <Grid size={{ xs: 12, sm: 6 }}>
@@ -39,6 +40,21 @@ export function UsuarioCampos({ usuario }: { usuario?: Usuario }) {
             ))}
           </RadioGroup>
         </FormControl>
+      </Grid>
+      <Grid size={12}>
+        <TextField
+          select
+          id="profissionalId"
+          name="profissionalId"
+          label="Profissional (para professores)"
+          defaultValue={usuario?.profissionalId ?? ""}
+          helperText="Liga este acesso ao cadastro do professor, para ele ver os relatórios enviados a ele."
+        >
+          <MenuItem value="">Nenhum</MenuItem>
+          {profissionais.map((p) => (
+            <MenuItem key={p.id} value={p.id}>{p.nome}</MenuItem>
+          ))}
+        </TextField>
       </Grid>
       <Grid size={{ xs: 12, sm: 6 }}>
         <TextField
