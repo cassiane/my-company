@@ -32,11 +32,11 @@ export default async function HorariosPage() {
       </Cabecalho>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
         Cada horário se repete toda semana (ou a cada 15 dias) e aparece na agenda. Horários sem instrutor ou vagas
-        próprios usam o professor e as vagas do cadastro da turma. Para cadastrar vários de uma vez, use Nova aula na agenda.
+        próprios usam o professor e as vagas do cadastro da modalidade. Para cadastrar vários de uma vez, use Nova aula na agenda.
       </Typography>
 
       {turmas.length === 0 ? (
-        <Paper><Vazio>Nenhuma turma ativa. <NextLink href="/turmas/novo">Cadastre uma turma</NextLink> primeiro.</Vazio></Paper>
+        <Paper><Vazio>Nenhuma modalidade ativa. <NextLink href="/turmas/novo">Cadastre uma modalidade</NextLink> primeiro.</Vazio></Paper>
       ) : (
         <Stack spacing={2}>
           {turmas.map((t) => (
@@ -49,7 +49,7 @@ export default async function HorariosPage() {
                     {t.capacidade ? ` · ${t.capacidade} vagas` : ""}
                   </Typography>
                 </Box>
-                <LinkTexto href={`/turmas/${t.id}`}>Editar turma</LinkTexto>
+                <LinkTexto href={`/turmas/${t.id}`}>Editar modalidade</LinkTexto>
               </Stack>
               <Stack spacing={1.5} divider={<Divider flexItem />}>
                 {[...t.horarios]

@@ -30,7 +30,7 @@ export default async function EntradasPage({ searchParams }: { searchParams: Pro
       <Tabela
         colunas={[
           { titulo: "Aluno" },
-          { titulo: "Turma", esconderNoCelular: true },
+          { titulo: "Modalidade", esconderNoCelular: true },
           { titulo: "Pago em", esconderNoCelular: true },
           { titulo: "Forma", esconderNoCelular: true },
           { titulo: "Valor", direita: true },

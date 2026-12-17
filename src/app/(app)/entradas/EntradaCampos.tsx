@@ -68,7 +68,7 @@ export function EntradaCampos({
         </TextField>
       </Grid>
       <Grid size={{ xs: 12, sm: 6 }}>
-        <TextField select id="turmaId" name="turmaId" label="Turma" value={turmaId} onChange={(e) => escolherTurma(e.target.value)}>
+        <TextField select id="turmaId" name="turmaId" label="Modalidade" value={turmaId} onChange={(e) => escolherTurma(e.target.value)}>
           <MenuItem value="">Nenhuma</MenuItem>
           {turmas.map((t) => <MenuItem key={t.id} value={t.id}>{t.nome}</MenuItem>)}
         </TextField>

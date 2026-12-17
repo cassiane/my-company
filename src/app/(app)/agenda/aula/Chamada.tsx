@@ -13,6 +13,7 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
+import InputAdornment from "@mui/material/InputAdornment";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
@@ -25,7 +26,7 @@ import DoneAll from "@mui/icons-material/DoneAll";
 import PersonAddAlt from "@mui/icons-material/PersonAddAlt";
 import PersonRemoveOutlined from "@mui/icons-material/PersonRemoveOutlined";
 import type { LinhaChamada } from "@/lib/agenda";
-import { adicionarAvulso, marcarPresenca, marcarTodosPresentes, removerAvulso } from "../actions";
+import { adicionarNaAula, marcarPresenca, marcarTodosPresentes, removerAvulso } from "../actions";
 
 function iniciais(nome: string) {
   const partes = nome.trim().split(/\s+/);
@@ -52,6 +53,12 @@ export function Chamada({
   const [erro, setErro] = useState<string | null>(null);
   const [adicionando, setAdicionando] = useState(false);
   const [escolhido, setEscolhido] = useState<{ id: string; nome: string } | null>(null);
+  const [nomeDigitado, setNomeDigitado] = useState("");
+  const [telefone, setTelefone] = useState("");
+  const [experimental, setExperimental] = useState(true);
+  const [valor, setValor] = useState("");
+  const [erroInclusao, setErroInclusao] = useState<string | null>(null);
+  const [incluindo, setIncluindo] = useState(false);
   const [pendente, iniciar] = useTransition();
 
   // Quando o servidor manda a lista atualizada, ela passa a valer.
@@ -86,17 +93,41 @@ export function Chamada({
     executar(() => marcarTodosPresentes(turmaId, dia, hora, ids));
   }
 
-  function adicionar() {
-    if (!escolhido) return;
-    const aluno = escolhido;
-    setLinhas((ls) =>
-      [...ls, { alunoId: aluno.id, nome: aluno.nome, avulso: true, presente: true }].sort((a, b) =>
-        a.nome.localeCompare(b.nome, "pt-BR"),
-      ),
-    );
+  const alunoNovo = !escolhido && nomeDigitado.trim() !== "";
+
+  function fecharInclusao() {
     setAdicionando(false);
     setEscolhido(null);
-    executar(() => adicionarAvulso(turmaId, dia, hora, aluno.id));
+    setNomeDigitado("");
+    setTelefone("");
+    setValor("");
+    setExperimental(true);
+    setErroInclusao(null);
+  }
+
+  async function adicionar() {
+    if (!escolhido && !alunoNovo) return;
+    setErroInclusao(null);
+    setIncluindo(true);
+    try {
+      const r = await adicionarNaAula(turmaId, dia, hora, {
+        alunoId: escolhido?.id,
+        nomeNovo: escolhido ? undefined : nomeDigitado,
+        telefone,
+        experimental,
+        valor,
+      });
+      if (r.erro) {
+        setErroInclusao(r.erro);
+        return;
+      }
+      fecharInclusao();
+      router.refresh();
+    } catch {
+      setErroInclusao("Não foi possível salvar. Confira a internet e tente de novo.");
+    } finally {
+      setIncluindo(false);
+    }
   }
 
   function remover(alunoId: string) {
@@ -125,7 +156,7 @@ export function Chamada({
 
       {linhas.length === 0 ? (
         <Typography color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
-          Esta turma ainda não tem alunos. Use “Adicionar aluno” para incluir alguém nesta aula.
+          Esta modalidade ainda não tem alunos matriculados. Use “Adicionar aluno” para incluir alguém nesta aula.
         </Typography>
       ) : (
         <Stack spacing={1}>
@@ -146,7 +177,9 @@ export function Chamada({
               </Avatar>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ display: "block", textTransform: "uppercase", lineHeight: 1.2 }}>
-                  {l.avulso ? "Avulso (só nesta aula)" : "Agenda fixa"}
+                  {l.experimental
+                    ? `Aula experimental${l.valorCentavos ? ` · R$ ${(l.valorCentavos / 100).toFixed(2).replace(".", ",")}` : l.valorCentavos === 0 ? " · gratuita" : ""}`
+                    : l.avulso ? "Avulso (só nesta aula)" : "Matriculado"}
                 </Typography>
                 <Typography sx={{ fontWeight: 500, overflowWrap: "anywhere" }}>{l.nome}</Typography>
               </Box>
@@ -198,24 +231,70 @@ export function Chamada({
         Adicionar aluno
       </Button>
 
-      <Dialog open={adicionando} onClose={() => setAdicionando(false)} fullWidth maxWidth="sm">
+      <Dialog open={adicionando} onClose={fecharInclusao} fullWidth maxWidth="sm">
         <DialogTitle>Adicionar aluno nesta aula</DialogTitle>
         <DialogContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            O aluno entra só nesta aula, já com presença. Para incluir na turma toda semana, edite a turma.
-          </Typography>
-          <Autocomplete
-            options={disponiveis}
-            getOptionLabel={(a) => a.nome}
-            value={escolhido}
-            onChange={(_, v) => setEscolhido(v)}
-            noOptionsText="Nenhum aluno encontrado"
-            renderInput={(params) => <TextField {...params} label="Pesquisar aluno" autoFocus />}
-          />
+          <Stack spacing={2} sx={{ pt: 0.5 }}>
+            <ToggleButtonGroup
+              exclusive
+              fullWidth
+              size="small"
+              color="primary"
+              value={experimental ? "exp" : "avulso"}
+              onChange={(_, v: "exp" | "avulso" | null) => v && setExperimental(v === "exp")}
+            >
+              <ToggleButton value="exp">Aula experimental</ToggleButton>
+              <ToggleButton value="avulso">Avulso</ToggleButton>
+            </ToggleButtonGroup>
+            <Typography variant="body2" color="text.secondary">
+              O aluno entra só nesta aula, já com presença. Pesquise um aluno cadastrado ou digite o nome de um aluno novo.
+            </Typography>
+            {erroInclusao && <Alert severity="error">{erroInclusao}</Alert>}
+            <Autocomplete
+              freeSolo
+              options={disponiveis}
+              getOptionLabel={(a) => (typeof a === "string" ? a : a.nome)}
+              value={escolhido}
+              onChange={(_, v) => setEscolhido(typeof v === "string" ? null : v)}
+              inputValue={nomeDigitado}
+              onInputChange={(_, v, motivo) => {
+                setNomeDigitado(v);
+                if (motivo === "input") setEscolhido(null);
+              }}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Aluno"
+                  autoFocus
+                  helperText={alunoNovo ? `Novo aluno: “${nomeDigitado.trim()}” será cadastrado.` : " "}
+                />
+              )}
+            />
+            {alunoNovo && (
+              <TextField label="Telefone (opcional)" value={telefone} onChange={(e) => setTelefone(e.target.value)} slotProps={{ htmlInput: { inputMode: "tel" } }} />
+            )}
+            {experimental && (
+              <TextField
+                label="Valor da aula experimental"
+                required
+                value={valor}
+                onChange={(e) => setValor(e.target.value)}
+                placeholder="40,00"
+                helperText="Use 0 se a aula for gratuita."
+                slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
+              />
+            )}
+          </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setAdicionando(false)}>Cancelar</Button>
-          <Button variant="contained" onClick={adicionar} disabled={!escolhido}>Adicionar</Button>
+          <Button onClick={fecharInclusao}>Cancelar</Button>
+          <Button
+            variant="contained"
+            onClick={adicionar}
+            disabled={incluindo || (!escolhido && !alunoNovo) || (experimental && valor.trim() === "")}
+          >
+            {incluindo ? "Salvando..." : "Adicionar"}
+          </Button>
         </DialogActions>
       </Dialog>
     </Paper>

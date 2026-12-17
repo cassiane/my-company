@@ -7,6 +7,7 @@ import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Grid from "@mui/material/Grid";
+import MenuItem from "@mui/material/MenuItem";
 import InputAdornment from "@mui/material/InputAdornment";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
@@ -17,6 +18,7 @@ import { CampoMes } from "@/components/CampoMes";
 import { lerPercentual } from "@/lib/percentual";
 
 const SEM_TURMA = "sem";
+const ESCOLA = "escola";
 
 export function FiltroRelatorioForm({
   profissionais,
@@ -24,7 +26,7 @@ export function FiltroRelatorioForm({
   inicial,
 }: {
   profissionais: { id: string; nome: string; funcao: string | null }[];
-  turmas: { id: string; nome: string; ativa: boolean }[];
+  turmas: { id: string; nome: string; ativa: boolean; profissionalIds: string[] }[];
   inicial: {
     de: string;
     ate: string;
@@ -33,27 +35,44 @@ export function FiltroRelatorioForm({
     percentuais: Record<string, string>;
     turmas: string[];
     filtrouTurmas: boolean;
+    prof: string;
   };
 }) {
-  const opcoesTurma = [
-    ...turmas.map((t) => ({ id: t.id, nome: t.ativa ? t.nome : `${t.nome} (inativa)` })),
-    { id: SEM_TURMA, nome: "Sem turma" },
-  ];
+  const [prof, setProf] = useState(inicial.prof);
+  const opcoesDe = (p: string) =>
+    p
+      ? turmas.filter((t) => t.profissionalIds.includes(p)).map((t) => ({ id: t.id, nome: t.ativa ? t.nome : `${t.nome} (inativa)` }))
+      : [
+          ...turmas.map((t) => ({ id: t.id, nome: t.ativa ? t.nome : `${t.nome} (inativa)` })),
+          { id: SEM_TURMA, nome: "Sem modalidade" },
+        ];
+  const opcoesTurma = opcoesDe(prof);
   const [turmasMarcadas, setTurmasMarcadas] = useState<string[]>(
     inicial.filtrouTurmas ? inicial.turmas : opcoesTurma.map((o) => o.id),
   );
+  const participantes = [...profissionais, { id: ESCOLA, nome: "Escola", funcao: null as string | null }];
+
+  function escolherProfessor(p: string) {
+    setProf(p);
+    setTurmasMarcadas(opcoesDe(p).map((o) => o.id));
+  }
   const todasTurmas = opcoesTurma.every((o) => turmasMarcadas.includes(o.id));
   const algumaTurma = opcoesTurma.some((o) => turmasMarcadas.includes(o.id));
   const [comRateio, setComRateio] = useState(inicial.comRateio);
   const [marcados, setMarcados] = useState<string[]>(inicial.selecionados);
   const [pcts, setPcts] = useState<Record<string, string>>(inicial.percentuais);
 
-  const soma = marcados.filter((id) => profissionais.some((p) => p.id === id)).reduce((s, id) => s + (lerPercentual(pcts[id] ?? "") ?? 0), 0);
+  const escolaMarcada = marcados.includes(ESCOLA);
+  const soma = marcados.filter((id) => participantes.some((p) => p.id === id)).reduce((s, id) => s + (lerPercentual(pcts[id] ?? "") ?? 0), 0);
   const fmt = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
   return (
     <Paper component="form" sx={{ p: { xs: 2, sm: 3 } }}>
       <Stack spacing={2.5}>
+        <TextField select id="prof" name="prof" label="Professor" value={prof} onChange={(e) => escolherProfessor(e.target.value)} sx={{ maxWidth: { md: 420 } }}>
+          <MenuItem value="">Geral (todas as modalidades, com saídas)</MenuItem>
+          {profissionais.map((p) => <MenuItem key={p.id} value={p.id}>{p.nome}</MenuItem>)}
+        </TextField>
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, md: 6 }}>
             <CampoMes name="de" rotulo="Mês de referência inicial" valorInicial={inicial.de} />
@@ -65,7 +84,12 @@ export function FiltroRelatorioForm({
 
         <Box>
           <input type="hidden" name="tf" value="1" />
-          <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Turmas no relatório</Typography>
+          <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
+            {prof ? "Modalidades do professor" : "Modalidades no relatório"}
+          </Typography>
+          {prof && opcoesTurma.length === 0 && (
+            <Alert severity="warning" sx={{ mb: 1 }}>Este professor não é responsável nem instrutor de nenhuma modalidade.</Alert>
+          )}
           <Paper sx={{ p: 1 }}>
             <FormControlLabel
               sx={{ px: 1, width: "100%", borderBottom: 1, borderColor: "divider", mr: 0 }}
@@ -76,7 +100,7 @@ export function FiltroRelatorioForm({
                   onChange={(e) => setTurmasMarcadas(e.target.checked ? opcoesTurma.map((o) => o.id) : [])}
                 />
               }
-              label={<Typography sx={{ fontWeight: 600 }}>Todas as turmas</Typography>}
+              label={<Typography sx={{ fontWeight: 600 }}>Todas as modalidades</Typography>}
             />
             <Grid container sx={{ px: 1 }}>
               {opcoesTurma.map((o) => (
@@ -102,23 +126,21 @@ export function FiltroRelatorioForm({
             </Grid>
           </Paper>
           {!algumaTurma && (
-            <Alert severity="warning" sx={{ mt: 1.5 }}>Marque ao menos uma turma.</Alert>
+            <Alert severity="warning" sx={{ mt: 1.5 }}>Marque ao menos uma modalidade.</Alert>
           )}
         </Box>
 
         <FormControlLabel
           control={<Switch name="rateio" value="1" checked={comRateio} onChange={(e) => setComRateio(e.target.checked)} />}
-          label="Mostrar rateio das entradas entre profissionais"
+          label="Fazer o rateio das entradas (professores e Escola)"
         />
 
         {comRateio && (
           <Box>
-            <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Profissionais e percentuais</Typography>
-            {profissionais.length === 0 ? (
-              <Typography variant="body2" color="text.secondary">Nenhum profissional ativo cadastrado.</Typography>
-            ) : (
+            <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Quem recebe e o percentual de cada</Typography>
+            {(
               <Paper sx={{ p: 1 }}>
-                {profissionais.map((p) => {
+                {participantes.map((p) => {
                   const marcado = marcados.includes(p.id);
                   return (
                     <Stack
@@ -167,13 +189,13 @@ export function FiltroRelatorioForm({
             <Alert severity={soma > 100 ? "error" : "info"} sx={{ mt: 1.5 }}>
               Soma: {fmt(soma)}%
               {soma > 100 && " (não pode passar de 100%)"}
-              {soma > 0 && soma < 100 && `. Os outros ${fmt(100 - soma)}% ficam com a Escola.`}
+              {soma > 0 && soma < 100 && (escolaMarcada ? `. Faltam ${fmt(100 - soma)}% para fechar 100% (ficam como não rateado).` : `. Os outros ${fmt(100 - soma)}% ficam com a Escola.`)}
             </Alert>
           </Box>
         )}
 
         <div>
-          <Button type="submit" variant="contained" size="large" disabled={!algumaTurma} sx={{ width: { xs: "100%", sm: "auto" } }}>
+          <Button type="submit" variant="contained" size="large" disabled={!algumaTurma || (comRateio && soma > 100)} sx={{ width: { xs: "100%", sm: "auto" } }}>
             Gerar relatório
           </Button>
         </div>

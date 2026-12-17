@@ -166,6 +166,9 @@ export interface LinhaChamada {
   nome: string;
   avulso: boolean;
   presente: boolean | null;
+  /** Aluno em aula experimental (avulso) e o valor cobrado por ela. */
+  experimental?: boolean;
+  valorCentavos?: number | null;
 }
 
 /**
@@ -174,7 +177,7 @@ export interface LinhaChamada {
  */
 export function montarChamada(
   daTurma: { id: string; nome: string }[],
-  registros: { alunoId: string; nome: string; presente: boolean | null; avulso: boolean }[],
+  registros: { alunoId: string; nome: string; presente: boolean | null; avulso: boolean; experimental?: boolean; valorCentavos?: number | null }[],
 ): LinhaChamada[] {
   const linhas = new Map<string, LinhaChamada>();
   for (const a of daTurma) linhas.set(a.id, { alunoId: a.id, nome: a.nome, avulso: false, presente: null });
@@ -185,6 +188,7 @@ export function montarChamada(
       nome: r.nome,
       avulso: ja ? false : r.avulso,
       presente: r.presente,
+      ...(!ja && r.experimental && { experimental: true, valorCentavos: r.valorCentavos ?? null }),
     });
   }
   return [...linhas.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
