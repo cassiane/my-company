@@ -80,19 +80,23 @@ export function BotaoPdf({ dados }: { dados: DadosRelatorio }) {
       });
       y = continuar();
 
-      if (r.rateio) {
-        titulo("Rateio (sobre o total de entradas)");
+      if (dados.rateio) {
+        const ra = dados.rateio;
+        titulo("Rateio (% de cada professor sobre as modalidades dele; o resto é da Escola)");
         autoTable(doc, {
           ...estilo,
           startY: y,
           head: [["Professor / Escola", "%", "Valor"]],
           body: [
-            ...r.rateio.linhas.map((l) => [l.nome, formatarPercentual(l.percentual), formatarReais(l.valorCentavos)]),
-            ...(r.rateio.naoRateadoCentavos > 0 || r.rateio.percentualNaoRateado > 0
-              ? [[dados.rotuloSobra, formatarPercentual(r.rateio.percentualNaoRateado), formatarReais(r.rateio.naoRateadoCentavos)]]
-              : []),
+            ...ra.linhas.map((l) => [
+              `${l.nome} (total das modalidades: ${formatarReais(l.baseCentavos)})` +
+                l.modalidades.map((m) => `\n   ${m.nome}: ${formatarReais(m.valorCentavos)}`).join(""),
+              formatarPercentual(l.percentual),
+              formatarReais(l.valorCentavos),
+            ]),
+            ["Escola", formatarPercentual(ra.escolaPercentual), formatarReais(ra.escolaCentavos)],
           ],
-          foot: [["Total de entradas", "100%", formatarReais(r.rateio.baseCentavos)]],
+          foot: [["Total de entradas", "", formatarReais(ra.totalCentavos)]],
           columnStyles: { 1: { halign: "right" }, 2: { halign: "right" } },
         });
         y = continuar();

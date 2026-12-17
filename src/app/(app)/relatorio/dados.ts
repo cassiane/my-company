@@ -3,8 +3,10 @@ import { formatarMes, inicioDoMesSeguinte, mesAtual, mesParaData } from "@/lib/d
 import { lerPercentual } from "@/lib/percentual";
 import {
   RateioErro,
+  calcularRateioPorModalidade,
   calcularRelatorio,
-  type ParticipanteRateio,
+  type ParticipanteModalidade,
+  type ResultadoRateioModalidade,
   type ResultadoRelatorio,
 } from "@/lib/rateio";
 
@@ -33,8 +35,6 @@ export interface FiltroRelatorio {
 }
 
 export const SEM_TURMA = "sem";
-/** Participante "Escola" no rateio (ao lado dos professores). */
-export const ESCOLA = "escola";
 
 export function lerFiltro(busca: Busca): FiltroRelatorio {
   const atual = mesAtual();
@@ -70,8 +70,8 @@ export interface DadosRelatorio {
   periodo: string;
   /** Nome do professor quando o relatório é de um professor (sem saídas). */
   professor: string | null;
-  /** Como chamar a sobra do rateio: "Escola", ou "Não rateado" se a Escola já tem percentual. */
-  rotuloSobra: string;
+  /** Rateio por modalidade (null = sem rateio). */
+  rateio: ResultadoRateioModalidade | null;
   /** Nomes das turmas escolhidas, ou null quando são todas. */
   turmasEscolhidas: string[] | null;
   porTurma: LinhaTurma[];
@@ -93,23 +93,20 @@ export async function montarRelatorio(
   const turmas = professor ? turmasTodas.filter((t) => t.profissionalIds.includes(professor.id)) : turmasTodas;
   if (professor && turmas.length === 0) return { erro: `${professor.nome} não tem modalidades (como responsável ou instrutor).` };
 
-  let participantes: ParticipanteRateio[] | null = null;
+  // Rateio: o percentual de cada professor vale sobre o total das modalidades dele;
+  // o restante fica com a Escola.
+  let participantes: ParticipanteModalidade[] | null = null;
   if (filtro.comRateio) {
     participantes = [];
     for (const id of filtro.selecionados) {
-      if (id === ESCOLA) {
-        const percentual = lerPercentual(filtro.percentuais[id] ?? "");
-        if (percentual === null) return { erro: "Informe um percentual válido para a Escola (ex.: 30 ou 33,33)." };
-        participantes.push({ profissionalId: ESCOLA, nome: "Escola", percentual });
-        continue;
-      }
       const prof = profissionais.find((p) => p.id === id);
-      if (!prof) continue;
+      if (!prof || (professor && id !== professor.id)) continue;
       const percentual = lerPercentual(filtro.percentuais[id] ?? "");
       if (percentual === null) return { erro: `Informe um percentual válido para ${prof.nome} (ex.: 30 ou 33,33).` };
-      participantes.push({ profissionalId: id, nome: prof.nome, percentual });
+      const turmaIds = turmasTodas.filter((t) => t.profissionalIds.includes(id)).map((t) => t.id);
+      participantes.push({ profissionalId: id, nome: prof.nome, percentual, turmaIds });
     }
-    if (participantes.length === 0) return { erro: "Para mostrar o rateio, marque ao menos um professor (ou a Escola) e informe o percentual." };
+    if (participantes.length === 0) return { erro: "Para mostrar o rateio, marque ao menos um professor e informe o percentual." };
   }
 
   // Turmas: sem filtro (ou com todas marcadas) entram todas as entradas.
@@ -147,7 +144,7 @@ export async function montarRelatorio(
 
   let resultado: ResultadoRelatorio;
   try {
-    resultado = calcularRelatorio({ entradas, saidas, rateio: participantes });
+    resultado = calcularRelatorio({ entradas, saidas });
   } catch (e) {
     if (e instanceof RateioErro) return { erro: e.message };
     throw e;
@@ -159,13 +156,27 @@ export async function montarRelatorio(
     porCategoria.set(c, (porCategoria.get(c) ?? 0) + s.valorCentavos);
   }
 
-  const porTurma = new Map<string, LinhaTurma>();
+  const porTurma = new Map<string, LinhaTurma & { turmaId: string | null }>();
   for (const e of entradas) {
     const nome = e.turma?.nome ?? "Sem modalidade";
-    const linha = porTurma.get(nome) ?? { turma: nome, quantidade: 0, valorCentavos: 0 };
+    const chave = e.turmaId ?? SEM_TURMA;
+    const linha = porTurma.get(chave) ?? { turmaId: e.turmaId, turma: nome, quantidade: 0, valorCentavos: 0 };
     linha.quantidade += 1;
     linha.valorCentavos += e.valorCentavos;
-    porTurma.set(nome, linha);
+    porTurma.set(chave, linha);
+  }
+
+  let rateio: ResultadoRateioModalidade | null = null;
+  if (participantes) {
+    try {
+      rateio = calcularRateioPorModalidade(
+        [...porTurma.values()].map((t) => ({ turmaId: t.turmaId, nome: t.turma, valorCentavos: t.valorCentavos })),
+        participantes,
+      );
+    } catch (e) {
+      if (e instanceof RateioErro) return { erro: e.message };
+      throw e;
+    }
   }
 
   const periodo =
@@ -175,11 +186,11 @@ export async function montarRelatorio(
     dados: {
       periodo,
       professor: professor?.nome ?? null,
-      rotuloSobra: participantes?.some((x) => x.profissionalId === ESCOLA) ? "Não rateado" : "Escola",
+      rateio,
       turmasEscolhidas: todas
         ? null
         : marcadas.map((t) => (t === SEM_TURMA ? "Sem modalidade" : turmas.find((x) => x.id === t)!.nome)),
-      porTurma: [...porTurma.values()].sort((a, b) =>
+      porTurma: [...porTurma.values()].map(({ turma, quantidade, valorCentavos }) => ({ turma, quantidade, valorCentavos })).sort((a, b) =>
         a.turma === "Sem modalidade" ? 1 : b.turma === "Sem modalidade" ? -1 : a.turma.localeCompare(b.turma, "pt-BR"),
       ),
       resultado,

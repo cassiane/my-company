@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   RateioErro,
   calcularRateio,
+  calcularRateioPorModalidade,
   calcularRelatorio,
   dentroDoPeriodo,
   formatarReais,
@@ -156,5 +157,41 @@ describe("formatarReais", () => {
   it("formata em reais", () => {
     expect(formatarReais(123456)).toBe("R$ 1.234,56");
     expect(formatarReais(-2000)).toBe("-R$ 20,00");
+  });
+});
+
+describe("calcularRateioPorModalidade", () => {
+  const totais = [
+    { turmaId: "ballet", nome: "Ballet", valorCentavos: 50000 },
+    { turmaId: "jazz", nome: "Jazz", valorCentavos: 30000 },
+    { turmaId: null, nome: "Sem modalidade", valorCentavos: 8000 },
+  ];
+
+  it("professor recebe o percentual do total das modalidades dele; o resto é da Escola", () => {
+    const r = calcularRateioPorModalidade(totais.slice(0, 1), [{ profissionalId: "ana", nome: "Ana", percentual: 50, turmaIds: ["ballet"] }]);
+    expect(r.linhas[0].baseCentavos).toBe(50000);
+    expect(r.linhas[0].valorCentavos).toBe(25000);
+    expect(r.escolaCentavos).toBe(25000);
+    expect(r.escolaPercentual).toBe(50);
+  });
+
+  it("cada professor sobre as próprias modalidades; entradas sem modalidade ficam com a Escola", () => {
+    const r = calcularRateioPorModalidade(totais, [
+      { profissionalId: "ana", nome: "Ana", percentual: 50, turmaIds: ["ballet"] },
+      { profissionalId: "bia", nome: "Bia", percentual: 40, turmaIds: ["jazz"] },
+    ]);
+    expect(r.linhas.map((l) => l.valorCentavos)).toEqual([25000, 12000]);
+    expect(r.linhas[1].modalidades).toEqual([{ nome: "Jazz", valorCentavos: 30000 }]);
+    expect(r.totalCentavos).toBe(88000);
+    expect(r.escolaCentavos).toBe(88000 - 37000);
+  });
+
+  it("recusa quando a parte dos professores passa do total", () => {
+    expect(() =>
+      calcularRateioPorModalidade(totais.slice(0, 1), [
+        { profissionalId: "ana", nome: "Ana", percentual: 80, turmaIds: ["ballet"] },
+        { profissionalId: "bia", nome: "Bia", percentual: 80, turmaIds: ["ballet"] },
+      ]),
+    ).toThrow(RateioErro);
   });
 });
