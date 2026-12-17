@@ -16,6 +16,7 @@ export async function pausarNaoRenovadas(): Promise<void> {
   if (ativas.length === 0) return;
   const porAluno = new Map<string, Set<string>>();
   for (const r of renovadas) {
+    if (!r.alunoId) continue;
     if (!porAluno.has(r.alunoId)) porAluno.set(r.alunoId, new Set());
     porAluno.get(r.alunoId)!.add(r.turmaId!);
   }

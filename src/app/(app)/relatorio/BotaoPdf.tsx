@@ -102,7 +102,7 @@ export function BotaoPdf({ dados }: { dados: DadosRelatorio }) {
       autoTable(doc, {
         ...estilo,
         startY: y,
-        head: [["Modalidade", "Mensalidades", "Valor"]],
+        head: [["Modalidade", "Entradas", "Valor"]],
         body: dados.porTurma.map((t) => [t.turma, String(t.quantidade), formatarReais(t.valorCentavos)]),
         foot: [["Total", String(dados.entradas.length), formatarReais(r.totalEntradasCentavos)]],
         columnStyles: { 1: { halign: "right" }, 2: { halign: "right" } },
@@ -113,7 +113,7 @@ export function BotaoPdf({ dados }: { dados: DadosRelatorio }) {
       autoTable(doc, {
         ...estilo,
         startY: y,
-        head: [["Aluno", "Modalidade", "Mês ref.", "Valor"]],
+        head: [["Aluno / entrada", "Modalidade", "Mês ref.", "Valor"]],
         body: dados.entradas.map((e) => [e.aluno, e.turma, e.competencia, formatarReais(e.valorCentavos)]),
         foot: [["Total", "", "", formatarReais(r.totalEntradasCentavos)]],
         columnStyles: { 3: { halign: "right" } },
