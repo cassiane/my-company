@@ -50,11 +50,24 @@ export function FiltroRelatorioForm({
   const [turmasMarcadas, setTurmasMarcadas] = useState<string[]>(
     inicial.filtrouTurmas ? inicial.turmas : opcoesTurma.map((o) => o.id),
   );
-  const participantes = [...profissionais, { id: ESCOLA, nome: "Escola", funcao: null as string | null }];
+  // Com um professor escolhido, o rateio mostra só ele e a Escola; no relatório geral, todos.
+  const participantes = [
+    ...(prof ? profissionais.filter((p) => p.id === prof) : profissionais),
+    { id: ESCOLA, nome: "Escola", funcao: null as string | null },
+  ];
 
   function escolherProfessor(p: string) {
     setProf(p);
     setTurmasMarcadas(opcoesDe(p).map((o) => o.id));
+    if (p) setMarcados((m) => (m.includes(p) ? m : [...m, p]));
+  }
+
+  const [pctTodos, setPctTodos] = useState("");
+  /** Põe o mesmo percentual em todos os professores da lista (a Escola fica como está). */
+  function aplicarATodos() {
+    const ids = participantes.filter((p) => p.id !== ESCOLA).map((p) => p.id);
+    setPcts((atual) => ({ ...atual, ...Object.fromEntries(ids.map((id) => [id, pctTodos])) }));
+    setMarcados((m) => [...new Set([...m, ...ids])]);
   }
   const todasTurmas = opcoesTurma.every((o) => turmasMarcadas.includes(o.id));
   const algumaTurma = opcoesTurma.some((o) => turmasMarcadas.includes(o.id));
@@ -138,6 +151,24 @@ export function FiltroRelatorioForm({
         {comRateio && (
           <Box>
             <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Quem recebe e o percentual de cada</Typography>
+            <Stack direction="row" spacing={1} sx={{ mb: 1.5, alignItems: "center" }}>
+              <TextField
+                size="small"
+                label="Percentual"
+                placeholder="0"
+                value={pctTodos}
+                onChange={(e) => setPctTodos(e.target.value)}
+                sx={{ width: 140 }}
+                fullWidth={false}
+                slotProps={{
+                  htmlInput: { inputMode: "decimal", style: { textAlign: "right" } },
+                  input: { endAdornment: <InputAdornment position="end">%</InputAdornment> },
+                }}
+              />
+              <Button variant="outlined" onClick={aplicarATodos} disabled={lerPercentual(pctTodos) === null}>
+                Aplicar a todos
+              </Button>
+            </Stack>
             {(
               <Paper sx={{ p: 1 }}>
                 {participantes.map((p) => {
