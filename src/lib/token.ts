@@ -41,11 +41,11 @@ export async function lerSessao(token: string | undefined): Promise<DadosSessao 
   }
 }
 
-// Suporte (abrir pedidos e conversar) é para todos; o quadro é só da administração.
-// Professores: só a agenda (ver aulas, fazer a chamada, incluir aluno experimental) e o suporte.
-const AREAS_PROFESSOR = ["/agenda", "/suporte"];
-const SO_EQUIPE = ["/agenda/horarios", "/suporte/quadro"];
-const AREAS_FINANCEIRO = [...AREAS_PROFESSOR, "/alunos", "/turmas", "/matriculas", "/profissionais", "/entradas", "/saidas", "/relatorio"];
+// Suporte (abrir pedidos e conversar) é da equipe; o quadro é só da administração.
+// Professores: só a agenda (ver aulas, fazer a chamada, incluir aluno experimental).
+const AREAS_PROFESSOR = ["/agenda"];
+const SO_EQUIPE = ["/agenda/horarios"];
+const AREAS_FINANCEIRO = ["/agenda", "/suporte", "/alunos", "/turmas", "/matriculas", "/profissionais", "/entradas", "/saidas", "/relatorio"];
 
 function dentroDe(caminho: string, areas: string[]) {
   return areas.some((a) => caminho === a || caminho.startsWith(`${a}/`));
@@ -56,14 +56,20 @@ function dentroDe(caminho: string, areas: string[]) {
  * - ADMIN: tudo, inclusive a tela de acessos (usuários e papéis).
  * - FINANCEIRO: agenda, alunos, modalidades (turmas), matrículas, profissionais, entradas, saídas e relatório.
  * - PROFESSOR: só a agenda (chamada e aluno experimental), sem editar horários nem modalidades.
- * - Todos: suporte (os próprios pedidos). O quadro de pedidos é só do ADMIN.
+ * - Suporte: ADMIN e FINANCEIRO (os próprios pedidos). O quadro de pedidos é só do ADMIN.
+ * O professor não tem tela inicial: entra direto na agenda.
  */
 export function podeAcessar(papel: Papel, caminho: string): boolean {
-  if (caminho === "/") return true;
   if (papel === "ADMIN") return true;
+  if (caminho === "/") return papel === "FINANCEIRO";
   if (dentroDe(caminho, ["/suporte/quadro"])) return false;
   if (papel === "FINANCEIRO") return dentroDe(caminho, AREAS_FINANCEIRO);
   return dentroDe(caminho, AREAS_PROFESSOR) && !dentroDe(caminho, SO_EQUIPE);
+}
+
+/** Primeira tela depois do login (e para onde volta quem abre uma área proibida). */
+export function paginaInicial(papel: Papel): string {
+  return papel === "PROFESSOR" ? "/agenda" : "/";
 }
 
 /** Pode ver e lançar valores (mensalidades, despesas, rateio). */

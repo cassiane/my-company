@@ -55,7 +55,7 @@ export function AppShell({
   const caminho = usePathname();
 
   const itens: Item[] = [
-    { href: "/", texto: "Início", icone: <HomeOutlined /> },
+    ...(financeiro ? [{ href: "/", texto: "Início", icone: <HomeOutlined /> }] : []),
     { href: "/agenda", texto: "Agenda", icone: <CalendarMonthOutlined />, novidade: "agenda" },
     ...(financeiro
       ? [
@@ -69,14 +69,15 @@ export function AppShell({
         ]
       : []),
     ...(admin ? [{ href: "/usuarios", texto: "Acessos", icone: <ManageAccountsOutlined /> }] : []),
-    { href: "/suporte", texto: "Suporte", icone: <SupportAgentOutlined />, novidade: "suporte" },
+    ...(financeiro ? [{ href: "/suporte", texto: "Suporte", icone: <SupportAgentOutlined />, novidade: "suporte" as const }] : []),
   ];
+  const inicio = financeiro ? "/" : "/agenda";
 
   const ativo = (href: string) => (href === "/" ? caminho === "/" : caminho === href || caminho.startsWith(`${href}/`));
 
   const menu = (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      <Box component={NextLink} href="/" onClick={() => setAberto(false)} sx={{ display: "block", px: 2, py: 1.5 }}>
+      <Box component={NextLink} href={inicio} onClick={() => setAberto(false)} sx={{ display: "block", px: 2, py: 1.5 }}>
         <Box component="img" src="/logo.png" alt="Passo a Passo – Escola de Dança e Ginástica" sx={{ display: "block", width: "100%", height: "auto" }} />
       </Box>
       <Divider />
@@ -116,7 +117,7 @@ export function AppShell({
           <IconButton edge="start" onClick={() => setAberto(true)} aria-label="Abrir menu" sx={{ mr: 1 }}>
             <MenuIcon />
           </IconButton>
-          <Box component={NextLink} href="/" sx={{ display: "flex", alignItems: "center", minWidth: 0 }}>
+          <Box component={NextLink} href={inicio} sx={{ display: "flex", alignItems: "center", minWidth: 0 }}>
             <Box component="img" src="/logo.png" alt="Passo a Passo – Escola de Dança e Ginástica" sx={{ display: "block", height: 44, width: "auto", maxWidth: "100%" }} />
           </Box>
         </Toolbar>

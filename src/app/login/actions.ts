@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { texto, type EstadoForm } from "@/lib/form";
 import { encerrarSessao, iniciarSessao } from "@/lib/sessao";
+import { paginaInicial } from "@/lib/token";
 
 export async function entrar(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   const email = texto(form, "email").toLowerCase();
@@ -14,7 +15,7 @@ export async function entrar(_: EstadoForm, form: FormData): Promise<EstadoForm>
     return { erro: "E-mail ou senha incorretos." };
   }
   await iniciarSessao({ usuarioId: usuario.id, nome: usuario.nome, papel: usuario.papel });
-  redirect("/");
+  redirect(paginaInicial(usuario.papel));
 }
 
 export async function sair() {
