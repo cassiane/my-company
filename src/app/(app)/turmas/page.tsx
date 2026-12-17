@@ -5,26 +5,29 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Add from "@mui/icons-material/Add";
 import { db } from "@/lib/db";
-import { exigirUsuario } from "@/lib/sessao";
+import { exigirFinanceiro } from "@/lib/sessao";
+import { veFinanceiro } from "@/lib/token";
+import { formatarReais } from "@/lib/rateio";
 import { Tabela } from "@/components/Tabela";
 import { BotaoLink, Cabecalho, LinkTexto, Situacao } from "@/components/ui";
 
 export default async function TurmasPage({ searchParams }: { searchParams: Promise<{ situacao?: string }> }) {
-  await exigirUsuario();
+  const usuario = await exigirFinanceiro();
+  const mostrarValor = veFinanceiro(usuario.papel);
   const { situacao = "ativas" } = await searchParams;
   const turmas = await db.turma.findMany({
     where: situacao === "todas" ? {} : { ativa: situacao === "ativas" },
     orderBy: { nome: "asc" },
     include: {
       profissional: { select: { nome: true } },
-      _count: { select: { alunos: { where: { aluno: { ativo: true } } } } },
+      _count: { select: { alunos: { where: { situacao: "ATIVA", aluno: { ativo: true } } } } },
     },
   });
 
   return (
     <>
-      <Cabecalho titulo="Turmas">
-        <BotaoLink href="/turmas/novo" startIcon={<Add />}>Nova turma</BotaoLink>
+      <Cabecalho titulo="Modalidades">
+        <BotaoLink href="/turmas/novo" startIcon={<Add />}>Nova modalidade</BotaoLink>
       </Cabecalho>
       <Paper component="form" sx={{ p: 2, mb: 2 }}>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
@@ -38,12 +41,13 @@ export default async function TurmasPage({ searchParams }: { searchParams: Promi
       </Paper>
       <Tabela
         colunas={[
-          { titulo: "Turma" },
+          { titulo: "Modalidade" },
           { titulo: "Dias e horário", esconderNoCelular: true },
           { titulo: "Profissional", esconderNoCelular: true },
-          { titulo: "Alunos ativos", direita: true },
+          ...(mostrarValor ? [{ titulo: "Mensalidade", direita: true }] : []),
+          { titulo: "Matrículas ativas", direita: true },
         ]}
-        vazio="Nenhuma turma encontrada."
+        vazio="Nenhuma modalidade encontrada."
         linhas={turmas.map((t) => [
           <Stack key="n" direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
             <LinkTexto href={`/turmas/${t.id}`}>{t.nome}</LinkTexto>
@@ -51,7 +55,8 @@ export default async function TurmasPage({ searchParams }: { searchParams: Promi
           </Stack>,
           t.diasHorario,
           t.profissional?.nome,
-          <LinkTexto key="q" href={`/alunos?turma=${t.id}`}>{t._count.alunos}</LinkTexto>,
+          ...(mostrarValor ? [t.mensalidadeCentavos != null ? formatarReais(t.mensalidadeCentavos) : "—"] : []),
+          <LinkTexto key="q" href={`/turmas/${t.id}`}>{t._count.alunos}</LinkTexto>,
         ])}
       />
     </>

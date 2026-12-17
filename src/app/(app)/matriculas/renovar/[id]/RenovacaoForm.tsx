@@ -1,0 +1,136 @@
+"use client";
+
+import { useState } from "react";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Checkbox from "@mui/material/Checkbox";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import Grid from "@mui/material/Grid";
+import InputAdornment from "@mui/material/InputAdornment";
+import MenuItem from "@mui/material/MenuItem";
+import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import AttachFile from "@mui/icons-material/AttachFile";
+import type { SituacaoMatricula } from "@prisma/client";
+import { CampoMes } from "@/components/CampoMes";
+import { Formulario } from "@/components/Formulario";
+import { reaisParaCentavos } from "@/lib/dinheiro";
+import type { EstadoForm } from "@/lib/form";
+import { COMPROVANTE_MAX_BYTES, nomeSituacao } from "@/lib/matriculas";
+import { FORMAS_PAGAMENTO } from "@/lib/pagamento";
+import { formatarReais } from "@/lib/rateio";
+
+type Modalidade = { id: string; nome: string; situacao: SituacaoMatricula; valor: string; jaRenovada: boolean };
+
+export function RenovacaoForm({
+  acao,
+  mes,
+  hoje,
+  modalidades,
+}: {
+  acao: (estado: EstadoForm, form: FormData) => Promise<EstadoForm>;
+  mes: string;
+  hoje: string;
+  modalidades: Modalidade[];
+}) {
+  const [marcadas, setMarcadas] = useState(() => new Set(modalidades.filter((m) => !m.jaRenovada).map((m) => m.id)));
+  const [valores, setValores] = useState(() => Object.fromEntries(modalidades.map((m) => [m.id, m.valor])));
+  const [arquivo, setArquivo] = useState<File | null>(null);
+  const total = modalidades.reduce((s, m) => s + (marcadas.has(m.id) ? reaisParaCentavos(valores[m.id] ?? "") ?? 0 : 0), 0);
+  const grande = arquivo != null && arquivo.size > COMPROVANTE_MAX_BYTES;
+
+  function alternar(id: string, sim: boolean) {
+    setMarcadas((s) => {
+      const n = new Set(s);
+      if (sim) n.add(id);
+      else n.delete(id);
+      return n;
+    });
+  }
+
+  return (
+    <Formulario acao={acao} botao="Renovar matrícula">
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, sm: 6 }}>
+          <CampoMes name="competencia" rotulo="Mês da renovação" valorInicial={mes} />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6 }} sx={{ display: "flex", alignItems: "flex-end" }}>
+          <TextField id="dataPagamento" name="dataPagamento" label="Data do pagamento" type="date" required defaultValue={hoje} />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6 }}>
+          <TextField select id="formaPagamento" name="formaPagamento" label="Forma de pagamento" required defaultValue="PIX">
+            {FORMAS_PAGAMENTO.map((f) => <MenuItem key={f.valor} value={f.valor}>{f.nome}</MenuItem>)}
+          </TextField>
+        </Grid>
+      </Grid>
+
+      <Box>
+        <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Modalidades renovadas neste pagamento</Typography>
+        {modalidades.length === 0 && <Typography color="text.secondary">Este aluno não tem matrícula ativa ou pausada.</Typography>}
+        <Stack spacing={1}>
+          {modalidades.map((m) => (
+            <Paper key={m.id} variant="outlined" sx={{ p: 1.5 }}>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between" }}>
+                <FormControlLabel
+                  sx={{ minWidth: 0, mr: 0 }}
+                  control={
+                    <Checkbox
+                      name="turmas"
+                      value={m.id}
+                      checked={marcadas.has(m.id)}
+                      disabled={m.jaRenovada}
+                      onChange={(e) => alternar(m.id, e.target.checked)}
+                    />
+                  }
+                  label={
+                    <span>
+                      {m.nome}
+                      <Typography component="span" variant="body2" color="text.secondary">
+                        {m.jaRenovada ? " · já renovada neste mês" : m.situacao !== "ATIVA" ? ` · ${nomeSituacao(m.situacao).toLowerCase()}` : ""}
+                      </Typography>
+                    </span>
+                  }
+                />
+                <TextField
+                  size="small"
+                  name={`valor_${m.id}`}
+                  label="Valor"
+                  value={valores[m.id] ?? ""}
+                  onChange={(e) => setValores((v) => ({ ...v, [m.id]: e.target.value }))}
+                  disabled={!marcadas.has(m.id)}
+                  placeholder="150,00"
+                  sx={{ width: { xs: "100%", sm: 160 } }}
+                  slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
+                />
+              </Stack>
+            </Paper>
+          ))}
+        </Stack>
+        <Typography sx={{ mt: 1, fontWeight: 600, textAlign: "right" }}>Total: {formatarReais(total)}</Typography>
+      </Box>
+
+      <Box>
+        <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Comprovante de pagamento</Typography>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { sm: "center" } }}>
+          <Button component="label" variant="outlined" startIcon={<AttachFile />}>
+            {arquivo ? "Trocar arquivo" : "Anexar comprovante"}
+            <input
+              hidden
+              type="file"
+              name="comprovante"
+              accept="application/pdf,image/*"
+              onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
+            />
+          </Button>
+          <Typography variant="body2" color={grande ? "error" : "text.secondary"} sx={{ overflowWrap: "anywhere" }}>
+            {arquivo ? (grande ? `${arquivo.name}: maior que 3 MB` : arquivo.name) : "PDF ou foto, até 3 MB (opcional)"}
+          </Typography>
+        </Stack>
+      </Box>
+
+      <TextField id="observacoes" name="observacoes" label="Observações" multiline minRows={2} />
+    </Formulario>
+  );
+}

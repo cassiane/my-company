@@ -30,63 +30,102 @@ model Usuario {
   criadoEm  DateTime         @default(now())
   pedidos   Pedido[]
   mensagens MensagemPedido[]
+  presencas Presenca[]
 }
 
 model Aluno {
-  id                  String      @id @default(cuid())
-  nome                String
-  dataNascimento      DateTime?   @db.Date
-  responsavel         String?
-  telefone            String?
-  email               String?
-  observacoes         String?
-  ativo               Boolean     @default(true)
-  // Valor padrão da mensalidade, para pré-preencher novas entradas.
-  mensalidadeCentavos Int?
-  turmas              Matricula[]
-  entradas            Entrada[]
-  criadoEm            DateTime    @default(now())
-  atualizadoEm        DateTime    @updatedAt
+  id             String      @id @default(cuid())
+  nome           String
+  dataNascimento DateTime?   @db.Date
+  responsavel    String?
+  telefone       String?
+  email          String?
+  observacoes    String?
+  ativo          Boolean     @default(true)
+  turmas         Matricula[]
+  entradas       Entrada[]
+  renovacoes     Renovacao[]
+  presencas      Presenca[]
+  criadoEm       DateTime    @default(now())
+  atualizadoEm   DateTime    @updatedAt
 
   @@index([nome])
 }
 
 model Turma {
-  id             String        @id @default(cuid())
-  nome           String
-  descricao      String?
-  diasHorario    String? // ex.: "Seg e Qua, 18h–19h"
-  ativa          Boolean       @default(true)
-  profissionalId String?
-  profissional   Profissional? @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
-  alunos         Matricula[]
-  entradas       Entrada[]
-  criadoEm       DateTime      @default(now())
-  atualizadoEm   DateTime      @updatedAt
+  id                  String         @id @default(cuid())
+  nome                String
+  descricao           String?
+  diasHorario         String? // ex.: "Seg e Qua, 18h–19h"
+  ativa               Boolean        @default(true)
+  // Número de vagas por aula (opcional). Aparece na agenda como "alunos/vagas".
+  capacidade          Int?
+  // Valor da mensalidade da turma, para pré-preencher novas entradas.
+  mensalidadeCentavos Int?
+  profissionalId      String?
+  profissional        Profissional?  @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
+  alunos              Matricula[]
+  entradas            Entrada[]
+  horarios            HorarioTurma[]
+  presencas           Presenca[]
+  criadoEm            DateTime       @default(now())
+  atualizadoEm        DateTime       @updatedAt
 }
 
-// Liga alunos a turmas (um aluno pode estar em várias turmas).
+enum SituacaoMatricula {
+  ATIVA
+  PAUSADA // não renovada até o dia 10 (automático) ou pausada à mão
+  CANCELADA
+}
+
+// Matrícula: liga um aluno a uma turma (modalidade). Um aluno pode estar em várias.
+// Renovada todo mês (dia 1 a 10) pela tela Matrículas.
 model Matricula {
   alunoId    String
   turmaId    String
-  aluno      Aluno    @relation(fields: [alunoId], references: [id], onDelete: Cascade)
-  turma      Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
-  dataInicio DateTime @default(now()) @db.Date
+  aluno      Aluno             @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  turma      Turma             @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  dataInicio DateTime          @default(now()) @db.Date
+  situacao   SituacaoMatricula @default(ATIVA)
 
   @@id([alunoId, turmaId])
+  @@index([situacao])
+}
+
+// Renovação mensal da matrícula de um aluno: um pagamento (com comprovante)
+// que cobre uma ou mais modalidades. Gera uma Entrada por modalidade.
+model Renovacao {
+  id              String         @id @default(cuid())
+  alunoId         String
+  aluno           Aluno          @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  // Mês renovado (sempre dia 1).
+  competencia     DateTime       @db.Date
+  dataPagamento   DateTime       @db.Date
+  formaPagamento  FormaPagamento @default(PIX)
+  observacoes     String?
+  // Comprovante de pagamento (opcional), guardado no próprio banco.
+  comprovanteNome String?
+  comprovanteTipo String?
+  comprovante     Bytes?
+  entradas        Entrada[]
+  criadoEm        DateTime       @default(now())
+
+  @@index([competencia])
+  @@index([alunoId, competencia])
 }
 
 model Profissional {
-  id           String   @id @default(cuid())
+  id           String         @id @default(cuid())
   nome         String
   funcao       String? // ex.: "Professora", "Coordenador"
-  cpf          String?  @unique
+  cpf          String?        @unique
   telefone     String?
   email        String?
-  ativo        Boolean  @default(true)
+  ativo        Boolean        @default(true)
   turmas       Turma[]
-  criadoEm     DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
+  horarios     HorarioTurma[] @relation("InstrutoresHorario")
+  criadoEm     DateTime       @default(now())
+  atualizadoEm DateTime       @updatedAt
 }
 
 enum FormaPagamento {
@@ -99,23 +138,32 @@ enum FormaPagamento {
   OUTRO
 }
 
-// Entrada = mensalidade recebida.
+// Entrada = dinheiro que entrou. Mensalidades vêm das renovações de matrícula
+// (com aluno e modalidade); aulas experimentais vêm da chamada; as demais são
+// entradas genéricas lançadas à mão (só título, mês, valor e observação).
 model Entrada {
-  id             String         @id @default(cuid())
-  alunoId        String
-  aluno          Aluno          @relation(fields: [alunoId], references: [id])
+  id             String          @id @default(cuid())
+  // Título da entrada genérica (ex.: "Venda de uniformes").
+  titulo         String?
+  alunoId        String?
+  aluno          Aluno?          @relation(fields: [alunoId], references: [id], onDelete: Restrict)
   turmaId        String?
-  turma          Turma?         @relation(fields: [turmaId], references: [id], onDelete: SetNull)
+  turma          Turma?          @relation(fields: [turmaId], references: [id], onDelete: SetNull)
+  // Renovação de matrícula que gerou esta entrada (se houver).
+  renovacaoId    String?
+  renovacao      Renovacao?      @relation(fields: [renovacaoId], references: [id], onDelete: Cascade)
+  // Aula experimental que gerou esta entrada (se houver).
+  presenca       Presenca?
   // Mês a que a mensalidade se refere (sempre dia 1). Ex.: 2026-12-01 = dez/2026.
   // O relatório filtra o período por este campo.
-  competencia    DateTime       @db.Date
-  // Data em que o dinheiro entrou (informativo).
-  dataPagamento  DateTime       @db.Date
+  competencia    DateTime        @db.Date
+  // Data em que o dinheiro entrou e como (informativo; vazio nas entradas genéricas).
+  dataPagamento  DateTime?       @db.Date
   valorCentavos  Int
-  formaPagamento FormaPagamento @default(PIX)
+  formaPagamento FormaPagamento?
   observacoes    String?
-  criadoEm       DateTime       @default(now())
-  atualizadoEm   DateTime       @updatedAt
+  criadoEm       DateTime        @default(now())
+  atualizadoEm   DateTime        @updatedAt
 
   @@index([competencia])
   @@index([alunoId, competencia])
@@ -195,4 +243,54 @@ model ChaveAssistente {
   criadaEm  DateTime  @default(now())
   criadaPor String
   usadaEm   DateTime?
+}
+
+// ---------- Agenda: horários fixos das turmas e chamada ----------
+
+// Horário semanal de uma turma (ex.: toda quarta às 15:00).
+model HorarioTurma {
+  id                 String         @id @default(cuid())
+  turmaId            String
+  turma              Turma          @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  diaSemana          Int // 0 = domingo ... 6 = sábado
+  horaInicio         String // "HH:MM"
+  horaFim            String? // "HH:MM"
+  // Cadastro pelo assistente "Nova aula" (todos opcionais; sem eles vale o da turma).
+  quinzenal          Boolean        @default(false) // true = semana sim, semana não, contando da dataInicio
+  dataInicio         DateTime?      @db.Date // vigência: a partir de
+  dataFim            DateTime?      @db.Date // vigência: até (vazio = sem fim)
+  vagas              Int? // vagas desta aula (vazio = vagas da turma)
+  vagasExperimentais Int? // das vagas, quantas podem ser de aula experimental
+  instrutores        Profissional[] @relation("InstrutoresHorario") // vazio = professor da turma
+  criadoEm           DateTime       @default(now())
+
+  @@index([diaSemana])
+  @@index([turmaId])
+}
+
+// Chamada: presença (ou falta) de um aluno numa aula (turma + dia + hora).
+// avulso = aluno que não é da turma, incluído só nessa aula.
+model Presenca {
+  id              String   @id @default(cuid())
+  turmaId         String
+  turma           Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  data            DateTime @db.Date
+  hora            String // "HH:MM" (início da aula)
+  alunoId         String
+  aluno           Aluno    @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  // null = ainda não marcado (só acontece com avulso)
+  presente        Boolean?
+  avulso          Boolean  @default(false)
+  // Aula experimental (aluno avulso que veio conhecer). Valor cobrado pela aula;
+  // se for maior que zero, vira uma entrada (entradaId) no financeiro.
+  experimental    Boolean  @default(false)
+  valorCentavos   Int?
+  entradaId       String?  @unique
+  entrada         Entrada? @relation(fields: [entradaId], references: [id], onDelete: SetNull)
+  registradoPorId String?
+  registradoPor   Usuario? @relation(fields: [registradoPorId], references: [id], onDelete: SetNull)
+  atualizadoEm    DateTime @updatedAt
+
+  @@unique([turmaId, data, hora, alunoId])
+  @@index([data])
 }

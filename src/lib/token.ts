@@ -42,8 +42,10 @@ export async function lerSessao(token: string | undefined): Promise<DadosSessao 
 }
 
 // Suporte (abrir pedidos e conversar) é para todos; o quadro é só da administração.
-const AREAS_PROFESSOR = ["/alunos", "/turmas", "/suporte"];
-const AREAS_FINANCEIRO = [...AREAS_PROFESSOR, "/profissionais", "/entradas", "/saidas", "/relatorio"];
+// Professores: só a agenda (ver aulas, fazer a chamada, incluir aluno experimental) e o suporte.
+const AREAS_PROFESSOR = ["/agenda", "/suporte"];
+const SO_EQUIPE = ["/agenda/horarios", "/suporte/quadro"];
+const AREAS_FINANCEIRO = [...AREAS_PROFESSOR, "/alunos", "/turmas", "/matriculas", "/profissionais", "/entradas", "/saidas", "/relatorio"];
 
 function dentroDe(caminho: string, areas: string[]) {
   return areas.some((a) => caminho === a || caminho.startsWith(`${a}/`));
@@ -52,8 +54,8 @@ function dentroDe(caminho: string, areas: string[]) {
 /**
  * Quem acessa o quê:
  * - ADMIN: tudo, inclusive a tela de acessos (usuários e papéis).
- * - FINANCEIRO: alunos, turmas, profissionais, entradas, saídas e relatório.
- * - PROFESSOR: só alunos e turmas.
+ * - FINANCEIRO: agenda, alunos, modalidades (turmas), matrículas, profissionais, entradas, saídas e relatório.
+ * - PROFESSOR: só a agenda (chamada e aluno experimental), sem editar horários nem modalidades.
  * - Todos: suporte (os próprios pedidos). O quadro de pedidos é só do ADMIN.
  */
 export function podeAcessar(papel: Papel, caminho: string): boolean {
@@ -61,7 +63,7 @@ export function podeAcessar(papel: Papel, caminho: string): boolean {
   if (papel === "ADMIN") return true;
   if (dentroDe(caminho, ["/suporte/quadro"])) return false;
   if (papel === "FINANCEIRO") return dentroDe(caminho, AREAS_FINANCEIRO);
-  return dentroDe(caminho, AREAS_PROFESSOR);
+  return dentroDe(caminho, AREAS_PROFESSOR) && !dentroDe(caminho, SO_EQUIPE);
 }
 
 /** Pode ver e lançar valores (mensalidades, despesas, rateio). */

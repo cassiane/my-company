@@ -6,7 +6,8 @@ export const DIAS_BETA = 30;
 
 export const NOVIDADES = {
   suporte: { titulo: "Suporte (pedidos e chat)", desde: "2026-12-09" },
-  pesquisaAlunosTurma: { titulo: "Pesquisa de alunos na turma", desde: "2026-12-09" },
+  agenda: { titulo: "Agenda das modalidades e chamada", desde: "2026-12-17" },
+  matriculas: { titulo: "Matrículas e renovação mensal", desde: "2026-12-17" },
 } as const satisfies Record<string, { titulo: string; desde: string }>;
 
 export type Novidade = keyof typeof NOVIDADES;

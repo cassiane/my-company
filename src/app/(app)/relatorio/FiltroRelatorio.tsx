@@ -7,6 +7,7 @@ import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Grid from "@mui/material/Grid";
+import MenuItem from "@mui/material/MenuItem";
 import InputAdornment from "@mui/material/InputAdornment";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
@@ -24,7 +25,7 @@ export function FiltroRelatorioForm({
   inicial,
 }: {
   profissionais: { id: string; nome: string; funcao: string | null }[];
-  turmas: { id: string; nome: string; ativa: boolean }[];
+  turmas: { id: string; nome: string; ativa: boolean; profissionalIds: string[] }[];
   inicial: {
     de: string;
     ate: string;
@@ -33,27 +34,54 @@ export function FiltroRelatorioForm({
     percentuais: Record<string, string>;
     turmas: string[];
     filtrouTurmas: boolean;
+    prof: string;
   };
 }) {
-  const opcoesTurma = [
-    ...turmas.map((t) => ({ id: t.id, nome: t.ativa ? t.nome : `${t.nome} (inativa)` })),
-    { id: SEM_TURMA, nome: "Sem turma" },
-  ];
+  const [prof, setProf] = useState(inicial.prof);
+  const opcoesDe = (p: string) =>
+    p
+      ? turmas.filter((t) => t.profissionalIds.includes(p)).map((t) => ({ id: t.id, nome: t.ativa ? t.nome : `${t.nome} (inativa)` }))
+      : [
+          ...turmas.map((t) => ({ id: t.id, nome: t.ativa ? t.nome : `${t.nome} (inativa)` })),
+          { id: SEM_TURMA, nome: "Sem modalidade" },
+        ];
+  const opcoesTurma = opcoesDe(prof);
   const [turmasMarcadas, setTurmasMarcadas] = useState<string[]>(
     inicial.filtrouTurmas ? inicial.turmas : opcoesTurma.map((o) => o.id),
   );
+  // Com um professor escolhido, o rateio mostra só ele e a Escola; no relatório geral, todos.
+  const participantes = [
+    ...(prof ? profissionais.filter((p) => p.id === prof) : profissionais),
+  ];
+
+  function escolherProfessor(p: string) {
+    setProf(p);
+    setTurmasMarcadas(opcoesDe(p).map((o) => o.id));
+    if (p) setMarcados((m) => (m.includes(p) ? m : [...m, p]));
+  }
+
+  const [pctTodos, setPctTodos] = useState("");
+  /** Põe o mesmo percentual em todos os professores da lista (a Escola fica como está). */
+  function aplicarATodos() {
+    const ids = participantes.map((p) => p.id);
+    setPcts((atual) => ({ ...atual, ...Object.fromEntries(ids.map((id) => [id, pctTodos])) }));
+    setMarcados((m) => [...new Set([...m, ...ids])]);
+  }
   const todasTurmas = opcoesTurma.every((o) => turmasMarcadas.includes(o.id));
   const algumaTurma = opcoesTurma.some((o) => turmasMarcadas.includes(o.id));
   const [comRateio, setComRateio] = useState(inicial.comRateio);
   const [marcados, setMarcados] = useState<string[]>(inicial.selecionados);
   const [pcts, setPcts] = useState<Record<string, string>>(inicial.percentuais);
 
-  const soma = marcados.filter((id) => profissionais.some((p) => p.id === id)).reduce((s, id) => s + (lerPercentual(pcts[id] ?? "") ?? 0), 0);
-  const fmt = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  const invalido = marcados.some((id) => participantes.some((p) => p.id === id) && (lerPercentual(pcts[id] ?? "") ?? 0) > 100);
 
   return (
     <Paper component="form" sx={{ p: { xs: 2, sm: 3 } }}>
       <Stack spacing={2.5}>
+        <TextField select id="prof" name="prof" label="Professor" value={prof} onChange={(e) => escolherProfessor(e.target.value)} sx={{ maxWidth: { md: 420 } }}>
+          <MenuItem value="">Geral (todas as modalidades, com saídas)</MenuItem>
+          {profissionais.map((p) => <MenuItem key={p.id} value={p.id}>{p.nome}</MenuItem>)}
+        </TextField>
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, md: 6 }}>
             <CampoMes name="de" rotulo="Mês de referência inicial" valorInicial={inicial.de} />
@@ -65,7 +93,12 @@ export function FiltroRelatorioForm({
 
         <Box>
           <input type="hidden" name="tf" value="1" />
-          <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Turmas no relatório</Typography>
+          <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
+            {prof ? "Modalidades do professor" : "Modalidades no relatório"}
+          </Typography>
+          {prof && opcoesTurma.length === 0 && (
+            <Alert severity="warning" sx={{ mb: 1 }}>Este professor não é responsável nem instrutor de nenhuma modalidade.</Alert>
+          )}
           <Paper sx={{ p: 1 }}>
             <FormControlLabel
               sx={{ px: 1, width: "100%", borderBottom: 1, borderColor: "divider", mr: 0 }}
@@ -76,7 +109,7 @@ export function FiltroRelatorioForm({
                   onChange={(e) => setTurmasMarcadas(e.target.checked ? opcoesTurma.map((o) => o.id) : [])}
                 />
               }
-              label={<Typography sx={{ fontWeight: 600 }}>Todas as turmas</Typography>}
+              label={<Typography sx={{ fontWeight: 600 }}>Todas as modalidades</Typography>}
             />
             <Grid container sx={{ px: 1 }}>
               {opcoesTurma.map((o) => (
@@ -102,23 +135,39 @@ export function FiltroRelatorioForm({
             </Grid>
           </Paper>
           {!algumaTurma && (
-            <Alert severity="warning" sx={{ mt: 1.5 }}>Marque ao menos uma turma.</Alert>
+            <Alert severity="warning" sx={{ mt: 1.5 }}>Marque ao menos uma modalidade.</Alert>
           )}
         </Box>
 
         <FormControlLabel
           control={<Switch name="rateio" value="1" checked={comRateio} onChange={(e) => setComRateio(e.target.checked)} />}
-          label="Mostrar rateio das entradas entre profissionais"
+          label="Fazer o rateio (professores e Escola)"
         />
 
         {comRateio && (
           <Box>
-            <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Profissionais e percentuais</Typography>
-            {profissionais.length === 0 ? (
-              <Typography variant="body2" color="text.secondary">Nenhum profissional ativo cadastrado.</Typography>
-            ) : (
+            <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Percentual de cada professor</Typography>
+            <Stack direction="row" spacing={1} sx={{ mb: 1.5, alignItems: "center" }}>
+              <TextField
+                size="small"
+                label="Percentual"
+                placeholder="0"
+                value={pctTodos}
+                onChange={(e) => setPctTodos(e.target.value)}
+                sx={{ width: 140 }}
+                fullWidth={false}
+                slotProps={{
+                  htmlInput: { inputMode: "decimal", style: { textAlign: "right" } },
+                  input: { endAdornment: <InputAdornment position="end">%</InputAdornment> },
+                }}
+              />
+              <Button variant="outlined" onClick={aplicarATodos} disabled={lerPercentual(pctTodos) === null}>
+                Aplicar a todos
+              </Button>
+            </Stack>
+            {(
               <Paper sx={{ p: 1 }}>
-                {profissionais.map((p) => {
+                {participantes.map((p) => {
                   const marcado = marcados.includes(p.id);
                   return (
                     <Stack
@@ -164,16 +213,16 @@ export function FiltroRelatorioForm({
                 })}
               </Paper>
             )}
-            <Alert severity={soma > 100 ? "error" : "info"} sx={{ mt: 1.5 }}>
-              Soma: {fmt(soma)}%
-              {soma > 100 && " (não pode passar de 100%)"}
-              {soma > 0 && soma < 100 && `. Os outros ${fmt(100 - soma)}% ficam com a Escola.`}
+            <Alert severity={invalido ? "error" : "info"} sx={{ mt: 1.5 }}>
+              {invalido
+                ? "O percentual não pode passar de 100%."
+                : "Cada percentual vale sobre o total das modalidades do professor. O restante de cada modalidade, e as entradas sem modalidade, ficam com a Escola."}
             </Alert>
           </Box>
         )}
 
         <div>
-          <Button type="submit" variant="contained" size="large" disabled={!algumaTurma} sx={{ width: { xs: "100%", sm: "auto" } }}>
+          <Button type="submit" variant="contained" size="large" disabled={!algumaTurma || (comRateio && invalido)} sx={{ width: { xs: "100%", sm: "auto" } }}>
             Gerar relatório
           </Button>
         </div>

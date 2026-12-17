@@ -1,6 +1,6 @@
 # Cadastro de Alunos
 
-App web para cadastrar alunos, turmas, profissionais, entradas (mensalidades) e saídas (despesas gerais), com relatório por período e rateio opcional das entradas entre profissionais.
+App web para cadastrar alunos, modalidades, profissionais, entradas (mensalidades) e saídas (despesas gerais), com relatório por período e rateio opcional das entradas entre profissionais.
 
 ## Stack
 
@@ -20,8 +20,8 @@ App web para cadastrar alunos, turmas, profissionais, entradas (mensalidades) e 
 | Papel | Acessa |
 |---|---|
 | Administração | Tudo, inclusive a tela **Acessos** (criar logins e definir papéis) |
-| Financeiro | Alunos, turmas, profissionais, entradas, saídas e relatório |
-| Professor | Só alunos e turmas (sem ver valores) |
+| Financeiro | Alunos, modalidades, profissionais, entradas, saídas e relatório |
+| Professor | Só alunos e modalidades (sem ver valores) |
 
 No primeiro uso, a tela de login oferece **Criar o primeiro acesso**, que vira a administração.
 

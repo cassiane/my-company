@@ -1,5 +1,6 @@
 "use client";
 
+import HowToRegOutlined from "@mui/icons-material/HowToRegOutlined";
 import { useState } from "react";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
@@ -27,6 +28,7 @@ import AssessmentOutlined from "@mui/icons-material/AssessmentOutlined";
 import ManageAccountsOutlined from "@mui/icons-material/ManageAccountsOutlined";
 import Logout from "@mui/icons-material/Logout";
 import SupportAgentOutlined from "@mui/icons-material/SupportAgentOutlined";
+import CalendarMonthOutlined from "@mui/icons-material/CalendarMonthOutlined";
 import { SeloBeta } from "./SeloBeta";
 import type { Novidade } from "@/lib/novidades";
 
@@ -54,10 +56,12 @@ export function AppShell({
 
   const itens: Item[] = [
     { href: "/", texto: "Início", icone: <HomeOutlined /> },
-    { href: "/alunos", texto: "Alunos", icone: <SchoolOutlined /> },
-    { href: "/turmas", texto: "Turmas", icone: <GroupsOutlined /> },
+    { href: "/agenda", texto: "Agenda", icone: <CalendarMonthOutlined />, novidade: "agenda" },
     ...(financeiro
       ? [
+          { href: "/alunos", texto: "Alunos", icone: <SchoolOutlined /> },
+          { href: "/turmas", texto: "Modalidades", icone: <GroupsOutlined /> },
+          { href: "/matriculas", texto: "Matrículas", icone: <HowToRegOutlined />, novidade: "matriculas" as const },
           { href: "/profissionais", texto: "Profissionais", icone: <BadgeOutlined /> },
           { href: "/entradas", texto: "Entradas", icone: <TrendingUp /> },
           { href: "/saidas", texto: "Saídas", icone: <TrendingDown /> },
