@@ -2,8 +2,10 @@ import type { Turma } from "@prisma/client";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Grid from "@mui/material/Grid";
+import InputAdornment from "@mui/material/InputAdornment";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
+import { centavosParaCampo } from "@/lib/dinheiro";
 import { SeletorAlunos } from "./SeletorAlunos";
 
 export function TurmaCampos({
@@ -11,11 +13,13 @@ export function TurmaCampos({
   profissionais,
   alunos,
   alunosDaTurma = [],
+  mostrarValor,
 }: {
   turma?: Turma;
   profissionais: { id: string; nome: string }[];
   alunos: { id: string; nome: string }[];
   alunosDaTurma?: string[];
+  mostrarValor: boolean;
 }) {
   return (
     <Grid container spacing={2}>
@@ -43,6 +47,19 @@ export function TurmaCampos({
           helperText="Aparece na agenda como alunos/vagas."
         />
       </Grid>
+      {mostrarValor && (
+        <Grid size={{ xs: 12, sm: 6 }}>
+          <TextField
+            id="mensalidade"
+            name="mensalidade"
+            label="Valor da mensalidade"
+            placeholder="150,00"
+            defaultValue={centavosParaCampo(turma?.mensalidadeCentavos)}
+            helperText="Já vem preenchido ao lançar uma mensalidade desta turma."
+            slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
+          />
+        </Grid>
+      )}
       <Grid size={12}>
         <TextField id="descricao" name="descricao" label="Descrição" multiline minRows={2} defaultValue={turma?.descricao ?? ""} />
       </Grid>

@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { exigirUsuario } from "@/lib/sessao";
-import { veFinanceiro } from "@/lib/token";
 import { Formulario } from "@/components/Formulario";
 import { BotaoExcluir } from "@/components/BotaoExcluir";
 import { Cabecalho, Cartao } from "@/components/ui";
@@ -31,7 +30,6 @@ export default async function EditarAlunoPage({ params }: { params: Promise<{ id
             aluno={aluno}
             turmas={turmas}
             turmasDoAluno={aluno.turmas.map((m) => m.turmaId)}
-            mostrarValor={veFinanceiro(usuario.papel)}
           />
         </Formulario>
       </Cartao>

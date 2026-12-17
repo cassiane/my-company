@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { exigirUsuario } from "@/lib/sessao";
+import { veFinanceiro } from "@/lib/token";
 import { Formulario } from "@/components/Formulario";
 import { BotaoExcluir } from "@/components/BotaoExcluir";
 import { Cabecalho, Cartao } from "@/components/ui";
@@ -35,7 +36,7 @@ export default async function EditarTurmaPage({ params }: { params: Promise<{ id
       </Cabecalho>
       <Cartao>
         <Formulario acao={atualizarTurma.bind(null, id)}>
-          <TurmaCampos turma={turma} profissionais={profissionais} alunos={alunos} alunosDaTurma={doTurma} />
+          <TurmaCampos turma={turma} profissionais={profissionais} alunos={alunos} alunosDaTurma={doTurma} mostrarValor={veFinanceiro(usuario.papel)} />
         </Formulario>
       </Cartao>
     </>

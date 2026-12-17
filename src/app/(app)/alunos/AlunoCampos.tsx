@@ -4,23 +4,19 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import FormGroup from "@mui/material/FormGroup";
 import FormLabel from "@mui/material/FormLabel";
 import Grid from "@mui/material/Grid";
-import InputAdornment from "@mui/material/InputAdornment";
 import Paper from "@mui/material/Paper";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { dataParaCampo } from "@/lib/datas";
-import { centavosParaCampo } from "@/lib/dinheiro";
 
 export function AlunoCampos({
   aluno,
   turmas,
   turmasDoAluno = [],
-  mostrarValor,
 }: {
   aluno?: Aluno;
   turmas: { id: string; nome: string }[];
   turmasDoAluno?: string[];
-  mostrarValor: boolean;
 }) {
   return (
     <Grid container spacing={2}>
@@ -39,19 +35,6 @@ export function AlunoCampos({
       <Grid size={{ xs: 12, sm: 6 }}>
         <TextField id="email" name="email" type="email" label="E-mail" defaultValue={aluno?.email ?? ""} />
       </Grid>
-      {mostrarValor && (
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <TextField
-            id="mensalidade"
-            name="mensalidade"
-            label="Valor da mensalidade"
-            placeholder="150,00"
-            defaultValue={centavosParaCampo(aluno?.mensalidadeCentavos)}
-            helperText="Já vem preenchido ao lançar uma mensalidade deste aluno."
-            slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
-          />
-        </Grid>
-      )}
       <Grid size={12}>
         <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600, color: "text.primary" }}>Turmas</FormLabel>
         {turmas.length === 0 ? (
