@@ -138,28 +138,32 @@ enum FormaPagamento {
   OUTRO
 }
 
-// Entrada = mensalidade recebida.
+// Entrada = dinheiro que entrou. Mensalidades vêm das renovações de matrícula
+// (com aluno e modalidade); aulas experimentais vêm da chamada; as demais são
+// entradas genéricas lançadas à mão (só título, mês, valor e observação).
 model Entrada {
-  id             String         @id @default(cuid())
-  alunoId        String
-  aluno          Aluno          @relation(fields: [alunoId], references: [id])
+  id             String          @id @default(cuid())
+  // Título da entrada genérica (ex.: "Venda de uniformes").
+  titulo         String?
+  alunoId        String?
+  aluno          Aluno?          @relation(fields: [alunoId], references: [id], onDelete: Restrict)
   turmaId        String?
-  turma          Turma?         @relation(fields: [turmaId], references: [id], onDelete: SetNull)
+  turma          Turma?          @relation(fields: [turmaId], references: [id], onDelete: SetNull)
   // Renovação de matrícula que gerou esta entrada (se houver).
   renovacaoId    String?
-  renovacao      Renovacao?     @relation(fields: [renovacaoId], references: [id], onDelete: Cascade)
+  renovacao      Renovacao?      @relation(fields: [renovacaoId], references: [id], onDelete: Cascade)
   // Aula experimental que gerou esta entrada (se houver).
   presenca       Presenca?
   // Mês a que a mensalidade se refere (sempre dia 1). Ex.: 2026-12-01 = dez/2026.
   // O relatório filtra o período por este campo.
-  competencia    DateTime       @db.Date
-  // Data em que o dinheiro entrou (informativo).
-  dataPagamento  DateTime       @db.Date
+  competencia    DateTime        @db.Date
+  // Data em que o dinheiro entrou e como (informativo; vazio nas entradas genéricas).
+  dataPagamento  DateTime?       @db.Date
   valorCentavos  Int
-  formaPagamento FormaPagamento @default(PIX)
+  formaPagamento FormaPagamento?
   observacoes    String?
-  criadoEm       DateTime       @default(now())
-  atualizadoEm   DateTime       @updatedAt
+  criadoEm       DateTime        @default(now())
+  atualizadoEm   DateTime        @updatedAt
 
   @@index([competencia])
   @@index([alunoId, competencia])

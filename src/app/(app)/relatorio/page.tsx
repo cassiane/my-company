@@ -96,7 +96,7 @@ export default async function RelatorioPage({ searchParams }: { searchParams: Pr
           <div>
             <Typography variant="h3" component="h3" sx={{ mb: 1 }}>Entradas por modalidade</Typography>
             <Tabela
-              colunas={[{ titulo: "Modalidade" }, { titulo: "Mensalidades", direita: true }, { titulo: "Valor", direita: true }]}
+              colunas={[{ titulo: "Modalidade" }, { titulo: "Entradas", direita: true }, { titulo: "Valor", direita: true }]}
               vazio="Nenhuma mensalidade no período."
               linhas={dados.porTurma.map((t) => [t.turma, String(t.quantidade), formatarReais(t.valorCentavos)])}
               rodape={["Total", String(dados.entradas.length), formatarReais(r.totalEntradasCentavos)]}
@@ -106,7 +106,7 @@ export default async function RelatorioPage({ searchParams }: { searchParams: Pr
           <div>
             <Typography variant="h3" component="h3" sx={{ mb: 1 }}>Entradas ({dados.entradas.length})</Typography>
             <Tabela
-              colunas={[{ titulo: "Aluno" }, { titulo: "Modalidade", esconderNoCelular: true }, { titulo: "Mês ref." }, { titulo: "Valor", direita: true }]}
+              colunas={[{ titulo: "Aluno / entrada" }, { titulo: "Modalidade", esconderNoCelular: true }, { titulo: "Mês ref." }, { titulo: "Valor", direita: true }]}
               vazio="Nenhuma mensalidade no período."
               linhas={dados.entradas.map((e) => [e.aluno, e.turma, e.competencia, formatarReais(e.valorCentavos)])}
               rodape={["Total", "", "", formatarReais(r.totalEntradasCentavos)]}

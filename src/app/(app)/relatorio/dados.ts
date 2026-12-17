@@ -184,7 +184,7 @@ export async function montarRelatorio(
       ),
       resultado,
       entradas: entradas.map((e) => ({
-        aluno: e.aluno.nome,
+        aluno: e.titulo ?? e.aluno?.nome ?? "",
         turma: e.turma?.nome ?? "",
         competencia: formatarMes(e.competencia),
         valorCentavos: e.valorCentavos,
