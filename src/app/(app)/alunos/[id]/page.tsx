@@ -10,12 +10,8 @@ import { atualizarAluno, excluirAluno } from "../actions";
 export default async function EditarAlunoPage({ params }: { params: Promise<{ id: string }> }) {
   const usuario = await exigirUsuario();
   const { id } = await params;
-  const aluno = await db.aluno.findUnique({ where: { id }, include: { turmas: true } });
+  const aluno = await db.aluno.findUnique({ where: { id } });
   if (!aluno) notFound();
-  const turmas = await db.turma.findMany({
-    where: { OR: [{ ativa: true }, { id: { in: aluno.turmas.map((m) => m.turmaId) } }] },
-    orderBy: { nome: "asc" },
-  });
 
   return (
     <>
@@ -26,11 +22,7 @@ export default async function EditarAlunoPage({ params }: { params: Promise<{ id
       </Cabecalho>
       <Cartao>
         <Formulario acao={atualizarAluno.bind(null, id)}>
-          <AlunoCampos
-            aluno={aluno}
-            turmas={turmas}
-            turmasDoAluno={aluno.turmas.map((m) => m.turmaId)}
-          />
+          <AlunoCampos aluno={aluno} />
         </Formulario>
       </Cartao>
     </>

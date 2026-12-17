@@ -1,23 +1,11 @@
 import type { Aluno } from "@prisma/client";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
-import FormGroup from "@mui/material/FormGroup";
-import FormLabel from "@mui/material/FormLabel";
 import Grid from "@mui/material/Grid";
-import Paper from "@mui/material/Paper";
 import TextField from "@mui/material/TextField";
-import Typography from "@mui/material/Typography";
 import { dataParaCampo } from "@/lib/datas";
 
-export function AlunoCampos({
-  aluno,
-  turmas,
-  turmasDoAluno = [],
-}: {
-  aluno?: Aluno;
-  turmas: { id: string; nome: string }[];
-  turmasDoAluno?: string[];
-}) {
+export function AlunoCampos({ aluno }: { aluno?: Aluno }) {
   return (
     <Grid container spacing={2}>
       <Grid size={12}>
@@ -34,24 +22,6 @@ export function AlunoCampos({
       </Grid>
       <Grid size={{ xs: 12, sm: 6 }}>
         <TextField id="email" name="email" type="email" label="E-mail" defaultValue={aluno?.email ?? ""} />
-      </Grid>
-      <Grid size={12}>
-        <FormLabel component="legend" sx={{ mb: 1, fontWeight: 600, color: "text.primary" }}>Turmas</FormLabel>
-        {turmas.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">Nenhuma turma cadastrada ainda.</Typography>
-        ) : (
-          <Paper sx={{ p: 1.5, maxHeight: 260, overflowY: "auto" }}>
-            <FormGroup sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
-              {turmas.map((t) => (
-                <FormControlLabel
-                  key={t.id}
-                  control={<Checkbox name="turmas" value={t.id} defaultChecked={turmasDoAluno.includes(t.id)} />}
-                  label={t.nome}
-                />
-              ))}
-            </FormGroup>
-          </Paper>
-        )}
       </Grid>
       <Grid size={12}>
         <TextField id="observacoes" name="observacoes" label="Observações" multiline minRows={3} defaultValue={aluno?.observacoes ?? ""} />

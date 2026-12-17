@@ -15,7 +15,6 @@ async function lerAluno(form: FormData) {
   const dataNascimento = nascimento ? textoParaData(nascimento) : null;
   if (nascimento && !dataNascimento) return { erro: "Data de nascimento inválida." } as const;
 
-  const turmaIds = form.getAll("turmas").map(String);
   return {
     dados: {
       nome,
@@ -26,7 +25,6 @@ async function lerAluno(form: FormData) {
       observacoes: textoOuNulo(form, "observacoes"),
       ativo: marcado(form, "ativo"),
     },
-    turmaIds,
   } as const;
 }
 
@@ -34,9 +32,7 @@ export async function criarAluno(_: EstadoForm, form: FormData): Promise<EstadoF
   await exigirUsuario();
   const lido = await lerAluno(form);
   if ("erro" in lido) return { erro: lido.erro };
-  await db.aluno.create({
-    data: { ...lido.dados, turmas: { create: lido.turmaIds.map((turmaId) => ({ turmaId })) } },
-  });
+  await db.aluno.create({ data: lido.dados });
   revalidatePath("/alunos");
   redirect("/alunos");
 }
@@ -45,14 +41,7 @@ export async function atualizarAluno(id: string, _: EstadoForm, form: FormData):
   await exigirUsuario();
   const lido = await lerAluno(form);
   if ("erro" in lido) return { erro: lido.erro };
-  await db.$transaction([
-    db.aluno.update({ where: { id }, data: lido.dados }),
-    db.matricula.deleteMany({ where: { alunoId: id, turmaId: { notIn: lido.turmaIds } } }),
-    db.matricula.createMany({
-      data: lido.turmaIds.map((turmaId) => ({ alunoId: id, turmaId })),
-      skipDuplicates: true,
-    }),
-  ]);
+  await db.aluno.update({ where: { id }, data: lido.dados });
   revalidatePath("/alunos");
   redirect("/alunos");
 }
