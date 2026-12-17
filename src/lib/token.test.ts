@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { podeAcessar, veFinanceiro } from "./token";
+import { paginaInicial, podeAcessar, veFinanceiro } from "./token";
 
 describe("podeAcessar", () => {
   it("professor só vê a agenda e a chamada", () => {
-    for (const c of ["/", "/agenda", "/agenda/aula"]) {
+    for (const c of ["/agenda", "/agenda/aula"]) {
       expect(podeAcessar("PROFESSOR", c)).toBe(true);
     }
-    for (const c of ["/agenda/horarios", "/alunos", "/alunos/novo", "/turmas", "/turmas/abc", "/matriculas", "/entradas", "/saidas", "/profissionais", "/relatorio", "/usuarios", "/agendaX"]) {
+    for (const c of ["/", "/suporte", "/suporte/novo", "/agenda/horarios", "/alunos", "/alunos/novo", "/turmas", "/turmas/abc", "/matriculas", "/entradas", "/saidas", "/profissionais", "/relatorio", "/usuarios", "/agendaX"]) {
       expect(podeAcessar("PROFESSOR", c)).toBe(false);
     }
   });
@@ -18,8 +18,13 @@ describe("podeAcessar", () => {
     expect(podeAcessar("FINANCEIRO", "/usuarios")).toBe(false);
   });
 
-  it("todos abrem pedidos de suporte, mas só admin vê o quadro", () => {
-    for (const papel of ["PROFESSOR", "FINANCEIRO"] as const) {
+  it("professor entra direto na agenda", () => {
+    expect(paginaInicial("PROFESSOR")).toBe("/agenda");
+    expect(paginaInicial("FINANCEIRO")).toBe("/");
+  });
+
+  it("a equipe abre pedidos de suporte, mas só admin vê o quadro", () => {
+    for (const papel of ["FINANCEIRO"] as const) {
       expect(podeAcessar(papel, "/suporte")).toBe(true);
       expect(podeAcessar(papel, "/suporte/novo")).toBe(true);
       expect(podeAcessar(papel, "/suporte/abc")).toBe(true);

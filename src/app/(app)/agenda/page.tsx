@@ -37,6 +37,7 @@ import {
 } from "@/lib/agenda";
 import { Cabecalho, Vazio } from "@/components/ui";
 import { SeloBeta } from "@/components/SeloBeta";
+import ArrastarSemana from "./ArrastarSemana";
 import { FiltroProfessor } from "./FiltroProfessor";
 import { NovaAula } from "./NovaAula";
 
@@ -123,7 +124,9 @@ export default async function AgendaPage({
       };
     });
 
-  const passo = modo === "semana" ? 7 : 1;
+  // As setas e o arraste da faixa dos dias trocam de semana (no modo dia e no modo semana).
+  const semanaAnterior = link(somarDias(dia, -7), modo, prof);
+  const semanaSeguinte = link(somarDias(dia, 7), modo, prof);
 
   return (
     <>
@@ -153,7 +156,7 @@ export default async function AgendaPage({
         </Stack>
 
         <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
-          <IconButton component={NextLink} href={link(somarDias(dia, -passo), modo, prof)} aria-label="Anterior">
+          <IconButton component={NextLink} href={semanaAnterior} aria-label="Semana anterior">
             <ChevronLeft />
           </IconButton>
           <Typography variant="h6" component="h2" sx={{ fontWeight: 600 }}>{mesAno(dia)}</Typography>
@@ -161,12 +164,13 @@ export default async function AgendaPage({
             {dia !== hoje && (
               <Button size="small" component={NextLink} href={link(hoje, modo, prof)}>Hoje</Button>
             )}
-            <IconButton component={NextLink} href={link(somarDias(dia, passo), modo, prof)} aria-label="Próximo">
+            <IconButton component={NextLink} href={semanaSeguinte} aria-label="Próxima semana">
               <ChevronRight />
             </IconButton>
           </Stack>
         </Stack>
 
+        <ArrastarSemana anterior={semanaAnterior} proxima={semanaSeguinte}>
         <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 0.5, mt: 1 }}>
           {semana.map((d) => {
             const selecionado = modo === "dia" && d === dia;
@@ -194,6 +198,10 @@ export default async function AgendaPage({
             );
           })}
         </Box>
+        </ArrastarSemana>
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", textAlign: "center", mt: 0.5 }}>
+          Arraste os dias para o lado para trocar de semana.
+        </Typography>
       </Paper>
 
       {horarios.length === 0 ? (
