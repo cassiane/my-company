@@ -42,7 +42,7 @@ export async function lerSessao(token: string | undefined): Promise<DadosSessao 
 }
 
 // Suporte (abrir pedidos e conversar) é para todos; o quadro é só da administração.
-const AREAS_PROFESSOR = ["/alunos", "/turmas", "/suporte"];
+const AREAS_PROFESSOR = ["/agenda", "/alunos", "/turmas", "/suporte"];
 const AREAS_FINANCEIRO = [...AREAS_PROFESSOR, "/profissionais", "/entradas", "/saidas", "/relatorio"];
 
 function dentroDe(caminho: string, areas: string[]) {
@@ -53,7 +53,7 @@ function dentroDe(caminho: string, areas: string[]) {
  * Quem acessa o quê:
  * - ADMIN: tudo, inclusive a tela de acessos (usuários e papéis).
  * - FINANCEIRO: alunos, turmas, profissionais, entradas, saídas e relatório.
- * - PROFESSOR: só alunos e turmas.
+ * - PROFESSOR: agenda (horários e chamada), alunos e turmas.
  * - Todos: suporte (os próprios pedidos). O quadro de pedidos é só do ADMIN.
  */
 export function podeAcessar(papel: Papel, caminho: string): boolean {

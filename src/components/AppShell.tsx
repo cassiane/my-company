@@ -27,6 +27,7 @@ import AssessmentOutlined from "@mui/icons-material/AssessmentOutlined";
 import ManageAccountsOutlined from "@mui/icons-material/ManageAccountsOutlined";
 import Logout from "@mui/icons-material/Logout";
 import SupportAgentOutlined from "@mui/icons-material/SupportAgentOutlined";
+import CalendarMonthOutlined from "@mui/icons-material/CalendarMonthOutlined";
 import { SeloBeta } from "./SeloBeta";
 import type { Novidade } from "@/lib/novidades";
 
@@ -54,6 +55,7 @@ export function AppShell({
 
   const itens: Item[] = [
     { href: "/", texto: "Início", icone: <HomeOutlined /> },
+    { href: "/agenda", texto: "Agenda", icone: <CalendarMonthOutlined />, novidade: "agenda" },
     { href: "/alunos", texto: "Alunos", icone: <SchoolOutlined /> },
     { href: "/turmas", texto: "Turmas", icone: <GroupsOutlined /> },
     ...(financeiro

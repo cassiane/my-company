@@ -31,6 +31,18 @@ export function TurmaCampos({
           {profissionais.map((p) => <MenuItem key={p.id} value={p.id}>{p.nome}</MenuItem>)}
         </TextField>
       </Grid>
+      <Grid size={{ xs: 12, sm: 6 }}>
+        <TextField
+          id="capacidade"
+          name="capacidade"
+          label="Vagas por aula"
+          type="number"
+          slotProps={{ htmlInput: { min: 1, step: 1 } }}
+          defaultValue={turma?.capacidade ?? ""}
+          placeholder="Ex.: 15"
+          helperText="Aparece na agenda como alunos/vagas."
+        />
+      </Grid>
       <Grid size={12}>
         <TextField id="descricao" name="descricao" label="Descrição" multiline minRows={2} defaultValue={turma?.descricao ?? ""} />
       </Grid>

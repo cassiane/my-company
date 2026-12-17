@@ -30,6 +30,7 @@ model Usuario {
   criadoEm  DateTime         @default(now())
   pedidos   Pedido[]
   mensagens MensagemPedido[]
+  presencas Presenca[]
 }
 
 model Aluno {
@@ -45,6 +46,7 @@ model Aluno {
   mensalidadeCentavos Int?
   turmas              Matricula[]
   entradas            Entrada[]
+  presencas           Presenca[]
   criadoEm            DateTime    @default(now())
   atualizadoEm        DateTime    @updatedAt
 
@@ -57,10 +59,14 @@ model Turma {
   descricao      String?
   diasHorario    String? // ex.: "Seg e Qua, 18h–19h"
   ativa          Boolean       @default(true)
+  // Número de vagas por aula (opcional). Aparece na agenda como "alunos/vagas".
+  capacidade     Int?
   profissionalId String?
   profissional   Profissional? @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
   alunos         Matricula[]
   entradas       Entrada[]
+  horarios       HorarioTurma[]
+  presencas      Presenca[]
   criadoEm       DateTime      @default(now())
   atualizadoEm   DateTime      @updatedAt
 }
@@ -195,4 +201,41 @@ model ChaveAssistente {
   criadaEm  DateTime  @default(now())
   criadaPor String
   usadaEm   DateTime?
+}
+
+// ---------- Agenda: horários fixos das turmas e chamada ----------
+
+// Horário semanal de uma turma (ex.: toda quarta às 15:00).
+model HorarioTurma {
+  id         String   @id @default(cuid())
+  turmaId    String
+  turma      Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  diaSemana  Int // 0 = domingo ... 6 = sábado
+  horaInicio String // "HH:MM"
+  horaFim    String? // "HH:MM"
+  criadoEm   DateTime @default(now())
+
+  @@index([diaSemana])
+  @@index([turmaId])
+}
+
+// Chamada: presença (ou falta) de um aluno numa aula (turma + dia + hora).
+// avulso = aluno que não é da turma, incluído só nessa aula.
+model Presenca {
+  id               String   @id @default(cuid())
+  turmaId          String
+  turma            Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  data             DateTime @db.Date
+  hora             String // "HH:MM" (início da aula)
+  alunoId          String
+  aluno            Aluno    @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  // null = ainda não marcado (só acontece com avulso)
+  presente         Boolean?
+  avulso           Boolean  @default(false)
+  registradoPorId  String?
+  registradoPor    Usuario? @relation(fields: [registradoPorId], references: [id], onDelete: SetNull)
+  atualizadoEm     DateTime @updatedAt
+
+  @@unique([turmaId, data, hora, alunoId])
+  @@index([data])
 }

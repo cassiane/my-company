@@ -1,0 +1,265 @@
+import NextLink from "next/link";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
+import CardActionArea from "@mui/material/CardActionArea";
+import Chip from "@mui/material/Chip";
+import IconButton from "@mui/material/IconButton";
+import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import Typography from "@mui/material/Typography";
+import ChevronLeft from "@mui/icons-material/ChevronLeft";
+import ChevronRight from "@mui/icons-material/ChevronRight";
+import EditCalendarOutlined from "@mui/icons-material/EditCalendarOutlined";
+import PersonOutline from "@mui/icons-material/PersonOutlined";
+import CheckCircleOutline from "@mui/icons-material/CheckCircleOutlined";
+import AccessTime from "@mui/icons-material/AccessTime";
+import { db } from "@/lib/db";
+import { exigirUsuario } from "@/lib/sessao";
+import { textoParaData } from "@/lib/datas";
+import {
+  DIAS_CURTOS,
+  DIAS_SEMANA,
+  aulasDoDia,
+  chaveAula,
+  corDaTurma,
+  diaBr,
+  diaDaSemana,
+  hojeSP,
+  lerDia,
+  mesAno,
+  semanaDe,
+  somarDias,
+} from "@/lib/agenda";
+import { Cabecalho, Vazio } from "@/components/ui";
+import { SeloBeta } from "@/components/SeloBeta";
+import { FiltroProfessor } from "./FiltroProfessor";
+
+type Modo = "dia" | "semana";
+
+function link(dia: string, modo: Modo, prof: string) {
+  const p = new URLSearchParams({ dia, modo });
+  if (prof) p.set("prof", prof);
+  return `/agenda?${p}`;
+}
+
+export default async function AgendaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ dia?: string; modo?: string; prof?: string }>;
+}) {
+  await exigirUsuario();
+  const sp = await searchParams;
+  const hoje = hojeSP();
+  const dia = lerDia(sp.dia) ?? hoje;
+  const modo: Modo = sp.modo === "semana" ? "semana" : "dia";
+  const prof = sp.prof ?? "";
+  const semana = semanaDe(dia);
+
+  const [horarios, profissionais] = await Promise.all([
+    db.horarioTurma.findMany({
+      where: {
+        turma: { ativa: true, ...(prof === "sem" ? { profissionalId: null } : prof ? { profissionalId: prof } : {}) },
+      },
+      include: {
+        turma: {
+          select: {
+            id: true,
+            nome: true,
+            capacidade: true,
+            profissional: { select: { nome: true } },
+            _count: { select: { alunos: { where: { aluno: { ativo: true } } } } },
+          },
+        },
+      },
+    }),
+    db.profissional.findMany({ where: { ativo: true }, orderBy: { nome: "asc" }, select: { id: true, nome: true } }),
+  ]);
+
+  const presencas = await db.presenca.findMany({
+    where: {
+      turmaId: { in: [...new Set(horarios.map((h) => h.turmaId))] },
+      data: { gte: textoParaData(semana[0])!, lte: textoParaData(semana[6])! },
+    },
+    select: { turmaId: true, data: true, hora: true, presente: true, avulso: true },
+  });
+  const contagem = new Map<string, { presentes: number; avulsos: number }>();
+  for (const p of presencas) {
+    const k = chaveAula(p.turmaId, p.data.toISOString().slice(0, 10), p.hora);
+    const c = contagem.get(k) ?? { presentes: 0, avulsos: 0 };
+    if (p.presente) c.presentes++;
+    if (p.avulso) c.avulsos++;
+    contagem.set(k, c);
+  }
+
+  const aulas = (d: string) =>
+    aulasDoDia(horarios, d).map((h) => {
+      const c = contagem.get(chaveAula(h.turmaId, d, h.horaInicio)) ?? { presentes: 0, avulsos: 0 };
+      return { ...h, dia: d, inscritos: h.turma._count.alunos + c.avulsos, presentes: c.presentes };
+    });
+
+  const passo = modo === "semana" ? 7 : 1;
+
+  return (
+    <>
+      <Cabecalho
+        titulo={
+          <Stack direction="row" spacing={1} component="span" sx={{ alignItems: "center" }}>
+            <span>Agenda</span>
+            <SeloBeta novidade="agenda" />
+          </Stack>
+        }
+      >
+        <Button component={NextLink} href="/agenda/horarios" variant="contained" startIcon={<EditCalendarOutlined />}>
+          Editar horários
+        </Button>
+      </Cabecalho>
+
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 2 }}>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ justifyContent: "space-between", alignItems: { sm: "center" }, mb: 1.5 }}>
+          <ToggleButtonGroup exclusive size="small" value={modo} color="primary">
+            <ToggleButton value="semana" component={NextLink} href={link(dia, "semana", prof)} sx={{ px: 2.5 }}>Semana</ToggleButton>
+            <ToggleButton value="dia" component={NextLink} href={link(dia, "dia", prof)} sx={{ px: 2.5 }}>Dia</ToggleButton>
+          </ToggleButtonGroup>
+          <FiltroProfessor profissionais={profissionais} valor={prof} />
+        </Stack>
+
+        <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
+          <IconButton component={NextLink} href={link(somarDias(dia, -passo), modo, prof)} aria-label="Anterior">
+            <ChevronLeft />
+          </IconButton>
+          <Typography variant="h6" component="h2" sx={{ fontWeight: 600 }}>{mesAno(dia)}</Typography>
+          <Stack direction="row" sx={{ alignItems: "center" }}>
+            {dia !== hoje && (
+              <Button size="small" component={NextLink} href={link(hoje, modo, prof)}>Hoje</Button>
+            )}
+            <IconButton component={NextLink} href={link(somarDias(dia, passo), modo, prof)} aria-label="Próximo">
+              <ChevronRight />
+            </IconButton>
+          </Stack>
+        </Stack>
+
+        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 0.5, mt: 1 }}>
+          {semana.map((d) => {
+            const selecionado = modo === "dia" && d === dia;
+            return (
+              <Box
+                key={d}
+                component={NextLink}
+                href={link(d, "dia", prof)}
+                aria-current={selecionado ? "date" : undefined}
+                sx={{
+                  textAlign: "center",
+                  py: 0.75,
+                  borderRadius: 2,
+                  textDecoration: "none",
+                  color: selecionado ? "primary.contrastText" : "text.primary",
+                  bgcolor: selecionado ? "primary.main" : "transparent",
+                  "&:hover": { bgcolor: selecionado ? "primary.dark" : "action.hover" },
+                }}
+              >
+                <Typography variant="caption" sx={{ display: "block", opacity: 0.8 }}>{DIAS_CURTOS[diaDaSemana(d)]}</Typography>
+                <Typography sx={{ fontWeight: d === hoje ? 800 : 500, fontSize: "1.1rem", textDecoration: d === hoje && !selecionado ? "underline" : "none" }}>
+                  {Number(d.slice(8))}
+                </Typography>
+              </Box>
+            );
+          })}
+        </Box>
+      </Paper>
+
+      {horarios.length === 0 ? (
+        <Paper>
+          <Vazio>
+            Nenhum horário cadastrado{prof ? " para este professor" : ""}.{" "}
+            <NextLink href="/agenda/horarios">Cadastre os horários das turmas</NextLink> para montar a agenda.
+          </Vazio>
+        </Paper>
+      ) : modo === "dia" ? (
+        <ListaDoDia aulas={aulas(dia)} />
+      ) : (
+        <Stack spacing={2}>
+          {semana.map((d) => (
+            <Box key={d}>
+              <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 700, mb: 1 }}>
+                {DIAS_SEMANA[diaDaSemana(d)]}, {diaBr(d).slice(0, 5)}
+                {d === hoje && <Chip label="Hoje" size="small" color="primary" sx={{ ml: 1 }} />}
+              </Typography>
+              <ListaDoDia aulas={aulas(d)} compacta />
+            </Box>
+          ))}
+        </Stack>
+      )}
+    </>
+  );
+}
+
+type Aula = {
+  id: string;
+  dia: string;
+  horaInicio: string;
+  horaFim: string | null;
+  inscritos: number;
+  presentes: number;
+  turma: { id: string; nome: string; capacidade: number | null; profissional: { nome: string } | null };
+};
+
+function ListaDoDia({ aulas, compacta = false }: { aulas: Aula[]; compacta?: boolean }) {
+  if (aulas.length === 0) {
+    return (
+      <Typography variant="body2" color="text.secondary" sx={{ py: compacta ? 0.5 : 4, textAlign: compacta ? "left" : "center" }}>
+        Nenhuma aula neste dia.
+      </Typography>
+    );
+  }
+  return (
+    <Stack spacing={1.25}>
+      {aulas.map((a) => {
+        const href = `/agenda/aula?${new URLSearchParams({ turma: a.turma.id, dia: a.dia, hora: a.horaInicio })}`;
+        return (
+          <Stack key={a.id} direction="row" spacing={1.5} sx={{ alignItems: "stretch" }}>
+            {!compacta && (
+              <Typography variant="caption" color="text.secondary" sx={{ width: 32, pt: 1.5, flexShrink: 0 }}>
+                {a.horaInicio.slice(0, 2)}h
+              </Typography>
+            )}
+            <Card variant="outlined" sx={{ flex: 1, minWidth: 0, borderLeft: 5, borderLeftColor: corDaTurma(a.turma.id) }}>
+              <CardActionArea component={NextLink} href={href} sx={{ p: 1.5 }}>
+                <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{a.turma.nome}</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ textTransform: "uppercase", overflowWrap: "anywhere" }}>
+                      {a.turma.profissional?.nome ?? "Sem professor"}
+                    </Typography>
+                  </Box>
+                  <Stack spacing={0.75} sx={{ alignItems: "flex-end", flexShrink: 0 }}>
+                    <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", color: "text.secondary" }}>
+                      <AccessTime sx={{ fontSize: 16 }} />
+                      <Typography variant="body2">
+                        {a.horaInicio}
+                        {a.horaFim ? `–${a.horaFim}` : ""}
+                      </Typography>
+                    </Stack>
+                    <Stack direction="row" spacing={0.5}>
+                      {a.presentes > 0 && (
+                        <Chip size="small" color="success" variant="outlined" icon={<CheckCircleOutline />} label={a.presentes} title="Presentes" />
+                      )}
+                      <Chip
+                        size="small"
+                        icon={<PersonOutline />}
+                        label={a.turma.capacidade ? `${a.inscritos}/${a.turma.capacidade}` : a.inscritos}
+                        title={a.turma.capacidade ? "Alunos / vagas" : "Alunos"}
+                      />
+                    </Stack>
+                  </Stack>
+                </Stack>
+              </CardActionArea>
+            </Card>
+          </Stack>
+        );
+      })}
+    </Stack>
+  );
+}

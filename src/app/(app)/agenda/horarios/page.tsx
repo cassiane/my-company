@@ -1,0 +1,63 @@
+import NextLink from "next/link";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Divider from "@mui/material/Divider";
+import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import ArrowBack from "@mui/icons-material/ArrowBack";
+import { db } from "@/lib/db";
+import { exigirUsuario } from "@/lib/sessao";
+import { corDaTurma } from "@/lib/agenda";
+import { Cabecalho, LinkTexto, Vazio } from "@/components/ui";
+import { HorarioExistente, NovoHorario } from "./HorarioForm";
+
+const ORDEM = (d: number) => (d + 6) % 7; // segunda primeiro
+
+export default async function HorariosPage() {
+  await exigirUsuario();
+  const turmas = await db.turma.findMany({
+    where: { ativa: true },
+    orderBy: { nome: "asc" },
+    include: { profissional: { select: { nome: true } }, horarios: true },
+  });
+
+  return (
+    <>
+      <Cabecalho titulo="Horários da agenda">
+        <Button component={NextLink} href="/agenda" variant="outlined" startIcon={<ArrowBack />}>Voltar para a agenda</Button>
+      </Cabecalho>
+      <Typography color="text.secondary" sx={{ mb: 2 }}>
+        Cada horário se repete toda semana e aparece na agenda. O professor de cada turma e o número de vagas
+        ficam no cadastro da turma.
+      </Typography>
+
+      {turmas.length === 0 ? (
+        <Paper><Vazio>Nenhuma turma ativa. <NextLink href="/turmas/novo">Cadastre uma turma</NextLink> primeiro.</Vazio></Paper>
+      ) : (
+        <Stack spacing={2}>
+          {turmas.map((t) => (
+            <Paper key={t.id} sx={{ p: { xs: 2, sm: 2.5 }, borderLeft: 6, borderLeftColor: corDaTurma(t.id) }}>
+              <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", mb: 1.5 }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="h6" component="h2" sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{t.nome}</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {t.profissional?.nome ?? "Sem professor"}
+                    {t.capacidade ? ` · ${t.capacidade} vagas` : ""}
+                  </Typography>
+                </Box>
+                <LinkTexto href={`/turmas/${t.id}`}>Editar turma</LinkTexto>
+              </Stack>
+              <Stack spacing={1.5} divider={<Divider flexItem />}>
+                {[...t.horarios]
+                  .sort((a, b) => ORDEM(a.diaSemana) - ORDEM(b.diaSemana) || a.horaInicio.localeCompare(b.horaInicio))
+                  .map((h) => <HorarioExistente key={h.id} horario={h} />)}
+                <NovoHorario turmaId={t.id} />
+              </Stack>
+            </Paper>
+          ))}
+        </Stack>
+      )}
+    </>
+  );
+}
