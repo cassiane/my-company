@@ -74,7 +74,7 @@ export function BotaoPdf({ dados }: { dados: DadosRelatorio }) {
           : [
               ["Total de entradas", formatarReais(r.totalEntradasCentavos)],
               ["Total de saídas", formatarReais(r.totalSaidasCentavos)],
-              ["Saldo", formatarReais(r.saldoCentavos)],
+              ["Saldo escola", formatarReais(dados.saldoEscolaCentavos)],
             ],
         columnStyles: { 1: { halign: "right" } },
       });
