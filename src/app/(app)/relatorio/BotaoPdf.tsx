@@ -44,7 +44,7 @@ export function BotaoPdf({ dados }: { dados: DadosRelatorio }) {
       doc.text(`Período (mês de referência): ${dados.periodo}`, margem, y);
       y += 13;
       if (dados.turmasEscolhidas) {
-        const linhas = doc.splitTextToSize(`Turmas: ${dados.turmasEscolhidas.join(", ")} (saídas completas)`, 515);
+        const linhas = doc.splitTextToSize(`Modalidades: ${dados.turmasEscolhidas.join(", ")} (saídas completas)`, 515);
         doc.text(linhas, margem, y);
         y += 13 * linhas.length;
       }
@@ -96,11 +96,11 @@ export function BotaoPdf({ dados }: { dados: DadosRelatorio }) {
         y = continuar();
       }
 
-      titulo("Entradas por turma");
+      titulo("Entradas por modalidade");
       autoTable(doc, {
         ...estilo,
         startY: y,
-        head: [["Turma", "Mensalidades", "Valor"]],
+        head: [["Modalidade", "Mensalidades", "Valor"]],
         body: dados.porTurma.map((t) => [t.turma, String(t.quantidade), formatarReais(t.valorCentavos)]),
         foot: [["Total", String(dados.entradas.length), formatarReais(r.totalEntradasCentavos)]],
         columnStyles: { 1: { halign: "right" }, 2: { halign: "right" } },
@@ -111,7 +111,7 @@ export function BotaoPdf({ dados }: { dados: DadosRelatorio }) {
       autoTable(doc, {
         ...estilo,
         startY: y,
-        head: [["Aluno", "Turma", "Mês ref.", "Valor"]],
+        head: [["Aluno", "Modalidade", "Mês ref.", "Valor"]],
         body: dados.entradas.map((e) => [e.aluno, e.turma, e.competencia, formatarReais(e.valorCentavos)]),
         foot: [["Total", "", "", formatarReais(r.totalEntradasCentavos)]],
         columnStyles: { 3: { halign: "right" } },

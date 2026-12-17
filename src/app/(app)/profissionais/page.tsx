@@ -19,7 +19,7 @@ export default async function ProfissionaisPage() {
         colunas={[
           { titulo: "Nome" },
           { titulo: "Função", esconderNoCelular: true },
-          { titulo: "Turmas", esconderNoCelular: true },
+          { titulo: "Modalidades", esconderNoCelular: true },
           { titulo: "Telefone", esconderNoCelular: true },
           { titulo: "Situação" },
         ]}

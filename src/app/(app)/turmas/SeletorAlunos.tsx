@@ -40,7 +40,7 @@ export function SeletorAlunos({ alunos, jaNaTurma }: { alunos: { id: string; nom
     <>
       <Stack direction="row" sx={{ mb: 1, justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-          <FormLabel component="legend" sx={{ fontWeight: 600, color: "text.primary" }}>Alunos da turma</FormLabel>
+          <FormLabel component="legend" sx={{ fontWeight: 600, color: "text.primary" }}>Alunos da modalidade</FormLabel>
           <SeloBeta novidade="pesquisaAlunosTurma" />
         </Stack>
         <Typography variant="body2" color="text.secondary">

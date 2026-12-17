@@ -14,7 +14,7 @@ export default async function NovaTurmaPage() {
   ]);
   return (
     <>
-      <Cabecalho titulo="Nova turma" />
+      <Cabecalho titulo="Nova modalidade" />
       <Cartao>
         <Formulario acao={criarTurma}>
           <TurmaCampos profissionais={profissionais} alunos={alunos} mostrarValor={veFinanceiro(usuario.papel)} />

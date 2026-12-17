@@ -96,7 +96,7 @@ export async function montarRelatorio(
   // Turmas: sem filtro (ou com todas marcadas) entram todas as entradas.
   const opcoes = [...turmas.map((t) => t.id), SEM_TURMA];
   const marcadas = filtro.turmas.filter((t) => opcoes.includes(t));
-  if (filtro.filtrouTurmas && marcadas.length === 0) return { erro: "Marque ao menos uma turma." };
+  if (filtro.filtrouTurmas && marcadas.length === 0) return { erro: "Marque ao menos uma modalidade." };
   const todas = !filtro.filtrouTurmas || opcoes.every((o) => marcadas.includes(o));
   const idsTurma = marcadas.filter((t) => t !== SEM_TURMA);
   const filtroTurma = todas
@@ -138,7 +138,7 @@ export async function montarRelatorio(
 
   const porTurma = new Map<string, LinhaTurma>();
   for (const e of entradas) {
-    const nome = e.turma?.nome ?? "Sem turma";
+    const nome = e.turma?.nome ?? "Sem modalidade";
     const linha = porTurma.get(nome) ?? { turma: nome, quantidade: 0, valorCentavos: 0 };
     linha.quantidade += 1;
     linha.valorCentavos += e.valorCentavos;
@@ -153,9 +153,9 @@ export async function montarRelatorio(
       periodo,
       turmasEscolhidas: todas
         ? null
-        : marcadas.map((t) => (t === SEM_TURMA ? "Sem turma" : turmas.find((x) => x.id === t)!.nome)),
+        : marcadas.map((t) => (t === SEM_TURMA ? "Sem modalidade" : turmas.find((x) => x.id === t)!.nome)),
       porTurma: [...porTurma.values()].sort((a, b) =>
-        a.turma === "Sem turma" ? 1 : b.turma === "Sem turma" ? -1 : a.turma.localeCompare(b.turma, "pt-BR"),
+        a.turma === "Sem modalidade" ? 1 : b.turma === "Sem modalidade" ? -1 : a.turma.localeCompare(b.turma, "pt-BR"),
       ),
       resultado,
       entradas: entradas.map((e) => ({

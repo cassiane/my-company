@@ -55,7 +55,7 @@ export function TurmaCampos({
             label="Valor da mensalidade"
             placeholder="150,00"
             defaultValue={centavosParaCampo(turma?.mensalidadeCentavos)}
-            helperText="Já vem preenchido ao lançar uma mensalidade desta turma."
+            helperText="Já vem preenchido ao lançar uma mensalidade desta modalidade."
             slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
           />
         </Grid>

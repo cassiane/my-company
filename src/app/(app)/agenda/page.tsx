@@ -194,7 +194,7 @@ export default async function AgendaPage({
         <Paper>
           <Vazio>
             Nenhum horário cadastrado{prof ? " para este professor" : ""}. Use <b>Nova aula</b> ou{" "}
-            <NextLink href="/agenda/horarios">edite os horários das turmas</NextLink> para montar a agenda.
+            <NextLink href="/agenda/horarios">edite os horários das modalidades</NextLink> para montar a agenda.
           </Vazio>
         </Paper>
       ) : modo === "dia" ? (

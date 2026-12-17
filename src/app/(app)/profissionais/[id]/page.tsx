@@ -15,7 +15,7 @@ export default async function EditarProfissionalPage({ params }: { params: Promi
   return (
     <>
       <Cabecalho titulo={profissional.nome}>
-        <BotaoExcluir acao={excluirProfissional.bind(null, id)} pergunta={`Excluir ${profissional.nome}? As turmas dele(a) ficam sem responsável.`} />
+        <BotaoExcluir acao={excluirProfissional.bind(null, id)} pergunta={`Excluir ${profissional.nome}? As modalidades dele(a) ficam sem responsável.`} />
       </Cabecalho>
       <Cartao>
         <Formulario acao={atualizarProfissional.bind(null, id)}>

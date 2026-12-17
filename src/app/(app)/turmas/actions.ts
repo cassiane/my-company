@@ -15,7 +15,7 @@ function lerCapacidade(valor: string): number | null {
 
 function lerTurma(form: FormData, podeValor: boolean) {
   const nome = texto(form, "nome");
-  if (!nome) return { erro: "Informe o nome da turma." } as const;
+  if (!nome) return { erro: "Informe o nome da modalidade." } as const;
   const cap = texto(form, "capacidade");
   if (cap && lerCapacidade(cap) === null) return { erro: "Vagas precisa ser um número inteiro maior que zero." } as const;
 

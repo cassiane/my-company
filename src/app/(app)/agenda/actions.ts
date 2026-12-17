@@ -24,11 +24,11 @@ function lerHorario(form: FormData) {
 export async function criarHorario(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   await exigirUsuario();
   const turmaId = texto(form, "turmaId");
-  if (!turmaId) return { erro: "Escolha a turma." };
+  if (!turmaId) return { erro: "Escolha a modalidade." };
   const lido = lerHorario(form);
   if ("erro" in lido) return { erro: lido.erro };
   const turma = await db.turma.findUnique({ where: { id: turmaId }, select: { id: true } });
-  if (!turma) return { erro: "Turma não encontrada." };
+  if (!turma) return { erro: "Modalidade não encontrada." };
   await db.horarioTurma.create({ data: { turmaId, ...lido.dados } });
   revalidatePath("/agenda", "layout");
   return { erro: undefined };

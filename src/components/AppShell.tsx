@@ -57,7 +57,7 @@ export function AppShell({
     { href: "/", texto: "Início", icone: <HomeOutlined /> },
     { href: "/agenda", texto: "Agenda", icone: <CalendarMonthOutlined />, novidade: "agenda" },
     { href: "/alunos", texto: "Alunos", icone: <SchoolOutlined /> },
-    { href: "/turmas", texto: "Turmas", icone: <GroupsOutlined /> },
+    { href: "/turmas", texto: "Modalidades", icone: <GroupsOutlined /> },
     ...(financeiro
       ? [
           { href: "/profissionais", texto: "Profissionais", icone: <BadgeOutlined /> },

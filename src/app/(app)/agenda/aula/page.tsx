@@ -75,7 +75,7 @@ export default async function AulaPage({
         </Typography>
         {!horario && (
           <Typography variant="body2" color="warning.main" sx={{ mt: 1 }}>
-            Esta turma não tem aula fixa neste dia e hora (aula extra).
+            Esta modalidade não tem aula fixa neste dia e hora (aula extra).
           </Typography>
         )}
       </Paper>

@@ -140,7 +140,7 @@ export function NovoHorario({ turmas, turmaId }: { turmas?: { id: string; nome: 
         {turmaId ? (
           <input type="hidden" name="turmaId" value={turmaId} />
         ) : (
-          <TextField select size="small" id={`${prefixo}-turma`} name="turmaId" label="Turma" required defaultValue="" sx={{ minWidth: 200 }}>
+          <TextField select size="small" id={`${prefixo}-turma`} name="turmaId" label="Modalidade" required defaultValue="" sx={{ minWidth: 200 }}>
             {(turmas ?? []).map((t) => <MenuItem key={t.id} value={t.id}>{t.nome}</MenuItem>)}
           </TextField>
         )}

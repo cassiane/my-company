@@ -31,7 +31,7 @@ export default async function EditarTurmaPage({ params }: { params: Promise<{ id
     <>
       <Cabecalho titulo={turma.nome}>
         {usuario.papel === "ADMIN" && (
-          <BotaoExcluir acao={excluirTurma.bind(null, id)} pergunta={`Excluir a turma ${turma.nome}? Os alunos continuam cadastrados.`} />
+          <BotaoExcluir acao={excluirTurma.bind(null, id)} pergunta={`Excluir a modalidade ${turma.nome}? Os alunos continuam cadastrados.`} />
         )}
       </Cabecalho>
       <Cartao>

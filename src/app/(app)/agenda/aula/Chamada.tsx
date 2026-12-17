@@ -125,7 +125,7 @@ export function Chamada({
 
       {linhas.length === 0 ? (
         <Typography color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
-          Esta turma ainda não tem alunos. Use “Adicionar aluno” para incluir alguém nesta aula.
+          Esta modalidade ainda não tem alunos. Use “Adicionar aluno” para incluir alguém nesta aula.
         </Typography>
       ) : (
         <Stack spacing={1}>
@@ -202,7 +202,7 @@ export function Chamada({
         <DialogTitle>Adicionar aluno nesta aula</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            O aluno entra só nesta aula, já com presença. Para incluir na turma toda semana, edite a turma.
+            O aluno entra só nesta aula, já com presença. Para incluir na modalidade toda semana, edite a modalidade.
           </Typography>
           <Autocomplete
             options={disponiveis}

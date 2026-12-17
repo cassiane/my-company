@@ -37,7 +37,7 @@ export function FiltroRelatorioForm({
 }) {
   const opcoesTurma = [
     ...turmas.map((t) => ({ id: t.id, nome: t.ativa ? t.nome : `${t.nome} (inativa)` })),
-    { id: SEM_TURMA, nome: "Sem turma" },
+    { id: SEM_TURMA, nome: "Sem modalidade" },
   ];
   const [turmasMarcadas, setTurmasMarcadas] = useState<string[]>(
     inicial.filtrouTurmas ? inicial.turmas : opcoesTurma.map((o) => o.id),
@@ -65,7 +65,7 @@ export function FiltroRelatorioForm({
 
         <Box>
           <input type="hidden" name="tf" value="1" />
-          <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Turmas no relatório</Typography>
+          <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Modalidades no relatório</Typography>
           <Paper sx={{ p: 1 }}>
             <FormControlLabel
               sx={{ px: 1, width: "100%", borderBottom: 1, borderColor: "divider", mr: 0 }}
@@ -76,7 +76,7 @@ export function FiltroRelatorioForm({
                   onChange={(e) => setTurmasMarcadas(e.target.checked ? opcoesTurma.map((o) => o.id) : [])}
                 />
               }
-              label={<Typography sx={{ fontWeight: 600 }}>Todas as turmas</Typography>}
+              label={<Typography sx={{ fontWeight: 600 }}>Todas as modalidades</Typography>}
             />
             <Grid container sx={{ px: 1 }}>
               {opcoesTurma.map((o) => (
@@ -102,7 +102,7 @@ export function FiltroRelatorioForm({
             </Grid>
           </Paper>
           {!algumaTurma && (
-            <Alert severity="warning" sx={{ mt: 1.5 }}>Marque ao menos uma turma.</Alert>
+            <Alert severity="warning" sx={{ mt: 1.5 }}>Marque ao menos uma modalidade.</Alert>
           )}
         </Box>
 
