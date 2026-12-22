@@ -15,6 +15,7 @@ import { DIAS_SEMANA, aulasDoDia, chaveAula, corDaTurma, diaBr, diaDaSemana, hoj
 import { formatarMes, inicioDoMesSeguinte, mesParaData, textoParaData } from "@/lib/datas";
 import { parteDoProfessor, percentualDoMes, percentualDoRelatorio, preverMensalidades, somarMeses } from "@/lib/painelProfessor";
 import { pausarNaoRenovadas } from "@/lib/pausaMatriculas";
+import { itemMensalidade, matriculaComPreco, mensalidadeDoAluno } from "@/lib/mensalidade";
 import { formatarReais } from "@/lib/rateio";
 import type { DadosSessao } from "@/lib/token";
 import { carregarOcupacao } from "@/lib/vagas";
@@ -163,7 +164,8 @@ async function Valores({ profissionalId, mes }: { profissionalId: string; mes: s
     }),
     db.matricula.findMany({
       where: { turmaId, situacao: "ATIVA", aluno: { ativo: true }, turma: { ativa: true } },
-      select: { turma: { select: { mensalidadeCentavos: true } } },
+      // As outras modalidades do aluno contam juntas quando são da mesma categoria.
+      select: { ...matriculaComPreco, aluno: { select: { turmas: { where: { situacao: "ATIVA", turma: { ativa: true } }, select: matriculaComPreco } } } },
     }),
     db.relatorioEnviado.findMany({
       where: { profissionalId },
@@ -186,7 +188,7 @@ async function Valores({ profissionalId, mes }: { profissionalId: string; mes: s
     const aulas = aulasComValor.filter((a) => a.particular === particular);
     return { quantidade: aulas.length, total: aulas.reduce((s, a) => s + (a.entrada?.valorCentavos ?? 0), 0) };
   };
-  const previsao = preverMensalidades(matriculas.map((m) => m.turma.mensalidadeCentavos));
+  const previsao = preverMensalidades(matriculas.map((m) => mensalidadeDoAluno(itemMensalidade(m, hojeSP()), m.aluno.turmas.map((o) => itemMensalidade(o, hojeSP()))).valorCentavos));
   const particulares = somaAulas(true);
   const experimentais = somaAulas(false);
   const nomeMes = (m: string) => formatarMes(mesParaData(m)!);
@@ -201,7 +203,7 @@ async function Valores({ profissionalId, mes }: { profissionalId: string; mes: s
       total: previsao.totalCentavos,
       detalhe:
         `${nomeMes(seguinte)}, com ${previsao.matriculas} ${previsao.matriculas === 1 ? "matrícula ativa" : "matrículas ativas"}` +
-        (previsao.semValor ? ` (${previsao.semValor} sem mensalidade cadastrada)` : ""),
+        (previsao.semValor ? ` (${previsao.semValor} sem valor definido)` : ""),
     },
     { titulo: "Aulas particulares", mes, total: particulares.total, detalhe: contar(particulares.quantidade) },
     { titulo: "Aulas experimentais", mes, total: experimentais.total, detalhe: contar(experimentais.quantidade) },

@@ -7,6 +7,7 @@ import { formatarMes, mesAtual, mesParaData, textoParaData } from "@/lib/datas";
 import { reaisParaCentavos } from "@/lib/dinheiro";
 import { texto, textoOuNulo, type EstadoForm } from "@/lib/form";
 import { hojeSP, lerSituacao, validarComprovante } from "@/lib/matriculas";
+import { camposPreco, cobraPorVezes } from "@/lib/mensalidade";
 import { lerFormaPagamento } from "@/lib/pagamento";
 import { exigirFinanceiro } from "@/lib/sessao";
 
@@ -57,7 +58,9 @@ export async function definirHorarios(alunoId: string, turmaId: string, _: Estad
   const marcados = new Set(form.getAll("horarios").map(String));
   const escolhidos = daTurma.filter((id) => marcados.has(id));
   if (escolhidos.length === 0) return { erro: "Marque ao menos um horário." };
-  const gravar = escolhidos.length === daTurma.length ? [] : escolhidos;
+  const turma = await db.turma.findUniqueOrThrow({ where: { id: turmaId }, select: camposPreco });
+  // Se o valor depende das aulas por semana, "todos" também fica marcado: vazio é quem ainda não foi definido.
+  const gravar = escolhidos.length === daTurma.length && !cobraPorVezes(turma) ? [] : escolhidos;
   await db.$transaction([
     db.matriculaHorario.deleteMany({ where: { alunoId, turmaId } }),
     db.matriculaHorario.createMany({ data: gravar.map((horarioId) => ({ alunoId, turmaId, horarioId })) }),

@@ -1,5 +1,6 @@
 -- Kangoo, pedido pela escola: uma modalidade para cada professora. A de sexta às 19h é da
 -- Juliana Fernandes; as demais aulas são da Caroline. As duas ficam na categoria Kangoo, para o aluno repor entre elas.
+-- R$ 145 para 1x na semana e R$ 220 para 2x, contando as aulas das duas.
 -- Se já houver uma modalidade Kangoo, ela vira a da Caroline. Se nela houver aula na sexta às 19h
 -- e já existirem matrículas ou presenças, nada muda: separar mexeria nas aulas desses alunos.
 CREATE FUNCTION pg_temp.achar_profissional(p_nome TEXT) RETURNS TEXT AS $$
@@ -50,12 +51,12 @@ BEGIN
 
   IF modal IS NULL THEN
     modal := 'modalidade_kangoo_caroline';
-    INSERT INTO "Turma" ("id", "nome", "categoria", "mensalidadeCentavos", "profissionalId", "atualizadoEm") VALUES (modal, 'Kangoo Caroline', 'Kangoo', 14500, caroline, now());
+    INSERT INTO "Turma" ("id", "nome", "categoria", "mensalidadeCentavos", "mensalidade2xCentavos", "profissionalId", "atualizadoEm") VALUES (modal, 'Kangoo Caroline', 'Kangoo', 14500, 22000, caroline, now());
   ELSE
-    UPDATE "Turma" SET "nome" = 'Kangoo Caroline', "categoria" = 'Kangoo', "profissionalId" = COALESCE(caroline, "profissionalId"), "mensalidadeCentavos" = COALESCE("mensalidadeCentavos", 14500), "atualizadoEm" = now()
+    UPDATE "Turma" SET "nome" = 'Kangoo Caroline', "categoria" = 'Kangoo', "profissionalId" = COALESCE(caroline, "profissionalId"), "mensalidadeCentavos" = COALESCE("mensalidadeCentavos", 14500), "mensalidade2xCentavos" = 22000, "atualizadoEm" = now()
       WHERE "id" = modal;
   END IF;
-  INSERT INTO "Turma" ("id", "nome", "categoria", "mensalidadeCentavos", "profissionalId", "atualizadoEm") VALUES (modal_juliana, 'Kangoo Juliana Fernandes', 'Kangoo', 14500, juliana, now());
+  INSERT INTO "Turma" ("id", "nome", "categoria", "mensalidadeCentavos", "mensalidade2xCentavos", "profissionalId", "atualizadoEm") VALUES (modal_juliana, 'Kangoo Juliana Fernandes', 'Kangoo', 14500, 22000, juliana, now());
 
   UPDATE "HorarioTurma" SET "turmaId" = modal_juliana, "horaFim" = COALESCE("horaFim", '19:45')
     WHERE "turmaId" = modal AND "diaSemana" = 5 AND "horaInicio" = '19:00' AND ("dataFim" IS NULL OR "dataFim" >= CURRENT_DATE);

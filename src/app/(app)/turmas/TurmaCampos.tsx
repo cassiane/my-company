@@ -89,11 +89,27 @@ export function TurmaCampos({
             label="Valor da mensalidade"
             placeholder="150,00"
             defaultValue={centavosParaCampo(turma?.mensalidadeCentavos)}
-            helperText="Já vem preenchido ao lançar uma mensalidade desta modalidade."
+            helperText="Já vem preenchido na renovação. Se o valor muda com as aulas por semana, este é o de 1x."
             slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
           />
         </Grid>
       )}
+      {mostrarValor &&
+        ([
+          ["mensalidade2x", "Mensalidade de 2x na semana", turma?.mensalidade2xCentavos],
+          ["mensalidade3x", "Mensalidade de 3x ou mais", turma?.mensalidade3xCentavos],
+        ] as const).map(([nome, rotulo, valor]) => (
+          <Grid key={nome} size={{ xs: 12, sm: 6 }}>
+            <TextField
+              id={nome}
+              name={nome}
+              label={rotulo}
+              defaultValue={centavosParaCampo(valor)}
+              helperText="Opcional. Conta os horários da matrícula, somando as modalidades da mesma categoria."
+              slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
+            />
+          </Grid>
+        ))}
       {mostrarValor && (
         <Grid size={{ xs: 12, sm: 6 }}>
           <TextField
