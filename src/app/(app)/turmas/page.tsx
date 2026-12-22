@@ -21,7 +21,7 @@ const reais = (v: number | null) => (v === null ? "—" : formatarReais(v));
 /** Um valor ou um por quantidade de aulas na semana. */
 function precos(t: Precos) {
   if (!cobraPorVezes(t)) return reais(t.mensalidadeCentavos);
-  return [["1x", t.mensalidadeCentavos], ["2x", t.mensalidade2xCentavos], ["3x+", t.mensalidade3xCentavos] as const]
+  return [["1x", t.mensalidadeCentavos], ["2x", t.mensalidade2xCentavos] as const]
     .filter(([, v]) => v !== null)
     .map(([vezes, v]) => <Box key={vezes} sx={{ whiteSpace: "nowrap" }}>{vezes} {reais(v as number)}</Box>);
 }

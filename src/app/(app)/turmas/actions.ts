@@ -25,21 +25,16 @@ function lerTurma(form: FormData, podeValor: boolean) {
 
   // Quem não vê valores (professores) não mexe na mensalidade.
   let mensalidadeCentavos: number | null | undefined = undefined;
-  const porVezes: { mensalidade2xCentavos?: number | null; mensalidade3xCentavos?: number | null } = {};
+  let mensalidade2xCentavos: number | null | undefined = undefined;
   let experimentalCentavos: number | null | undefined = undefined;
   if (podeValor) {
     const valor = texto(form, "mensalidade");
     mensalidadeCentavos = valor ? reaisParaCentavos(valor) : null;
     if (valor && mensalidadeCentavos === null) return { erro: "Valor da mensalidade inválido." } as const;
-    for (const [vezes, campo] of [["2x", "mensalidade2xCentavos"], ["3x", "mensalidade3xCentavos"]] as const) {
-      const digitado = texto(form, `mensalidade${vezes}`);
-      const centavos = digitado ? reaisParaCentavos(digitado) : null;
-      if (digitado && centavos === null) return { erro: `Valor da mensalidade de ${vezes} na semana inválido.` } as const;
-      porVezes[campo] = centavos;
-    }
-    if (mensalidadeCentavos === null && (porVezes.mensalidade2xCentavos != null || porVezes.mensalidade3xCentavos != null)) {
-      return { erro: "Informe também o valor da mensalidade de 1x na semana." } as const;
-    }
+    const valor2x = texto(form, "mensalidade2x");
+    mensalidade2xCentavos = valor2x ? reaisParaCentavos(valor2x) : null;
+    if (valor2x && mensalidade2xCentavos === null) return { erro: "Valor da mensalidade de 2x na semana inválido." } as const;
+    if (mensalidadeCentavos === null && mensalidade2xCentavos !== null) return { erro: "Informe também o valor da mensalidade de 1x na semana." } as const;
     const experimental = texto(form, "experimental");
     experimentalCentavos = experimental ? reaisParaCentavos(experimental) : null;
     if (experimental && experimentalCentavos === null) return { erro: "Valor da aula experimental inválido." } as const;
@@ -52,7 +47,7 @@ function lerTurma(form: FormData, podeValor: boolean) {
       capacidade: lerCapacidade(texto(form, "capacidade")),
       ativa: marcado(form, "ativa"),
       ...(mensalidadeCentavos !== undefined && { mensalidadeCentavos }),
-      ...porVezes,
+      ...(mensalidade2xCentavos !== undefined && { mensalidade2xCentavos }),
       ...(experimentalCentavos !== undefined && { experimentalCentavos }),
     },
   } as const;

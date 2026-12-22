@@ -3,7 +3,7 @@ import { itemMensalidade, mensalidadeDoAluno, resumoPrecos, type ItemMensalidade
 
 const HOJE = "2026-12-22";
 const kangoo = (turmaId: string, vezes: number | null, outros: Partial<ItemMensalidade> = {}): ItemMensalidade => ({
-  turmaId, categoria: "Kangoo", mensalidadeCentavos: 14500, mensalidade2xCentavos: 22000, mensalidade3xCentavos: null, vezes, ...outros,
+  turmaId, categoria: "Kangoo", mensalidadeCentavos: 14500, mensalidade2xCentavos: 22000, vezes, ...outros,
 });
 const valores = (...itens: ItemMensalidade[]) => itens.map((i) => mensalidadeDoAluno(i, itens).valorCentavos);
 
@@ -16,13 +16,17 @@ describe("mensalidade por aulas na semana", () => {
     expect(valores(kangoo("c", 1), kangoo("j", 1))).toEqual([11000, 11000]);
     expect(mensalidadeDoAluno(kangoo("j", 1), [kangoo("c", 1)])).toMatchObject({ valorCentavos: 11000, vezes: 2, cheioCentavos: 22000 });
   });
-  it("fica a definir sem horários marcados ou sem o valor cadastrado", () => {
+  it("fica a definir sem horários marcados", () => {
     expect(valores(kangoo("c", null), kangoo("j", 1))).toEqual([null, null]);
-    expect(valores(kangoo("c", 2), kangoo("j", 1))).toEqual([null, null]);
   });
-  it("divide pelas aulas e a soma fecha nos centavos", () => {
-    const partes = valores(kangoo("c", 2, { mensalidade3xCentavos: 10001 }), kangoo("j", 1, { mensalidade3xCentavos: 10001 }));
-    expect(partes).toEqual([6667, 3334]);
+  it("3x ou mais: aulas vezes o preço de 1x, com 10% de desconto uma vez só", () => {
+    expect(valores(kangoo("c", 3))).toEqual([39150]);
+    expect(valores(kangoo("c", 4))).toEqual([52200]);
+    expect(valores(kangoo("c", 2), kangoo("j", 1))).toEqual([26100, 13050]);
+  });
+  it("dividido entre as modalidades, a soma fecha nos centavos", () => {
+    const partes = valores(kangoo("c", 1, { mensalidade2xCentavos: 10001 }), kangoo("j", 1, { mensalidade2xCentavos: 10001 }));
+    expect(partes.reduce<number>((s, x) => s + x!, 0)).toBe(10001);
   });
   it("outra categoria, sem categoria ou de valor único não entra na conta", () => {
     const jazz = kangoo("x", 1, { categoria: "Jazz", mensalidade2xCentavos: null, mensalidadeCentavos: 11000 });
@@ -39,7 +43,8 @@ describe("mensalidade por aulas na semana", () => {
     expect(vezes([seg], [])).toBe(1);
   });
   it("mostra um preço ou um por quantidade de aulas", () => {
-    expect(resumoPrecos(kangoo("c", 1))).toHaveLength(2);
+    expect(resumoPrecos(kangoo("c", 1))).toHaveLength(3);
+    expect(resumoPrecos(kangoo("c", 1))[2]).toContain("391,50");
     expect(resumoPrecos(kangoo("c", 1, { mensalidade2xCentavos: null }))).toHaveLength(1);
   });
 });
@@ -56,10 +61,9 @@ describe("desconto de 10% com 3 aulas ou mais na semana", () => {
     expect(valores(unica("ballet", 11000), unica("pagode", 10000), unica("jazz", 11000))).toEqual([9900, 9000, 9900]);
     expect(mensalidadeDoAluno(unica("ballet", 11000), [unica("pagode", 1), unica("jazz", 1)])).toMatchObject({ aulasDesconto: 3, descontoCentavos: 1100 });
   });
-  it("não vale com 2 aulas nem para uma modalidade ou categoria só", () => {
+  it("não vale com 2 aulas nem para uma modalidade só de valor único", () => {
     expect(valores(unica("ballet", 11000), unica("jazz", 11000))).toEqual([11000, 11000]);
     expect(valores(unica("ballet", 11000, 3))).toEqual([11000]);
-    expect(valores(kangoo("c", 2, { mensalidade3xCentavos: 30000 }), kangoo("j", 1, { mensalidade3xCentavos: 30000 }))).toEqual([20000, 10000]);
   });
   it("sem horários marcados a modalidade conta uma aula", () => {
     expect(valores(unica("ballet", 11000, null), unica("jazz", 11000))).toEqual([11000, 11000]);
