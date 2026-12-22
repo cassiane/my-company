@@ -40,3 +40,5 @@ npm test
 
 Variáveis de ambiente: `DATABASE_URL` (criada ao conectar o Neon) e `SESSION_SECRET`.
 O comando de build já aplica as migrações do banco.
+
+Só `main` (produção) e `staging` (testes) precisam ser publicados. O `vercel.json` desliga a prévia nos ramos de trabalho `claude/**`.
