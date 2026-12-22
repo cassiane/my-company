@@ -52,6 +52,10 @@ export async function atualizarUsuario(id: string, _: EstadoForm, form: FormData
   if (id === eu.usuarioId && (papel !== "ADMIN" || !ativo)) {
     return { erro: "Você não pode tirar o seu próprio acesso de administração." };
   }
+  // Acesso de aluno não vira acesso da equipe por aqui (é cuidado em Alunos > Acessos de alunos).
+  if ((await db.usuario.findUnique({ where: { id }, select: { papel: true } }))?.papel === "ALUNO") {
+    return { erro: "Este é um acesso de aluno." };
+  }
   const outro = await db.usuario.findUnique({ where: { email } });
   if (outro && outro.id !== id) return { erro: "Já existe um acesso com este e-mail." };
 

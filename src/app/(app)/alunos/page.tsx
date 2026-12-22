@@ -24,11 +24,15 @@ export default async function AlunosPage({
   if (situacao === "ativos") where.ativo = true;
   if (situacao === "inativos") where.ativo = false;
 
-  const alunos = await db.aluno.findMany({ where, orderBy: { nome: "asc" } });
+  const [alunos, aguardando] = await Promise.all([
+    db.aluno.findMany({ where, orderBy: { nome: "asc" } }),
+    db.usuario.count({ where: { papel: "ALUNO", alunos: { none: {} } } }),
+  ]);
 
   return (
     <>
       <Cabecalho titulo="Alunos">
+        <BotaoLink href="/alunos/acessos" variant="outlined">Acessos de alunos{aguardando > 0 && ` (${aguardando})`}</BotaoLink>
         <BotaoLink href="/alunos/novo" startIcon={<Add />}>Novo aluno</BotaoLink>
       </Cabecalho>
       <Paper component="form" sx={{ p: 2, mb: 2 }}>

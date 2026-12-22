@@ -11,7 +11,7 @@ export default async function EditarUsuarioPage({ params }: { params: Promise<{ 
   const profissionaisTodos = await db.profissional.findMany({ orderBy: { nome: "asc" }, select: { id: true, nome: true, ativo: true } });
   const { id } = await params;
   const usuario = await db.usuario.findUnique({ where: { id } });
-  if (!usuario) notFound();
+  if (!usuario || usuario.papel === "ALUNO") notFound();
   const profissionais = profissionaisTodos.filter((p) => p.ativo || p.id === usuario.profissionalId);
   return (
     <>

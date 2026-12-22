@@ -18,6 +18,7 @@ import CheckCircleOutline from "@mui/icons-material/CheckCircleOutlined";
 import AccessTime from "@mui/icons-material/AccessTime";
 import EventNoteOutlined from "@mui/icons-material/EventNoteOutlined";
 import { db } from "@/lib/db";
+import { carregarOcupacao } from "@/lib/vagas";
 import { exigirUsuario } from "@/lib/sessao";
 import { veFinanceiro } from "@/lib/token";
 import { pausarNaoRenovadas } from "@/lib/pausaMatriculas";
@@ -87,7 +88,6 @@ export default async function AgendaPage({
             nome: true,
             capacidade: true,
             profissional: { select: { nome: true } },
-            _count: { select: { alunos: { where: { situacao: "ATIVA", aluno: { ativo: true } } } } },
           },
         },
       },
@@ -96,12 +96,13 @@ export default async function AgendaPage({
     db.turma.findMany({ where: { ativa: true }, orderBy: { nome: "asc" }, select: { id: true, nome: true, profissionalId: true, capacidade: true } }),
   ]);
 
+  const ocupados = await carregarOcupacao(db, [...new Set(horarios.map((h) => h.turmaId))], semana[0], semana[6]);
   const presencas = await db.presenca.findMany({
     where: {
       turmaId: { in: [...new Set(horarios.map((h) => h.turmaId))] },
       data: { gte: textoParaData(semana[0])!, lte: textoParaData(semana[6])! },
     },
-    select: { turmaId: true, data: true, hora: true, presente: true, avulso: true },
+    select: { turmaId: true, data: true, hora: true, presente: true },
   });
   const compromissos = await db.compromisso.findMany({
     where: { usuarioId: usuario.usuarioId, data: { gte: textoParaData(semana[0])!, lte: textoParaData(semana[6])! } },
@@ -112,22 +113,21 @@ export default async function AgendaPage({
       .filter((c) => c.data.toISOString().slice(0, 10) === d)
       .map((c) => ({ id: c.id, titulo: c.titulo, horaInicio: c.horaInicio, horaFim: c.horaFim, observacoes: c.observacoes }));
 
-  const contagem = new Map<string, { presentes: number; avulsos: number }>();
+  const contagem = new Map<string, { presentes: number }>();
   for (const p of presencas) {
     const k = chaveAula(p.turmaId, p.data.toISOString().slice(0, 10), p.hora);
-    const c = contagem.get(k) ?? { presentes: 0, avulsos: 0 };
+    const c = contagem.get(k) ?? { presentes: 0 };
     if (p.presente) c.presentes++;
-    if (p.avulso) c.avulsos++;
     contagem.set(k, c);
   }
 
   const aulas = (d: string) =>
     aulasDoDia(horarios, d).map((h) => {
-      const c = contagem.get(chaveAula(h.turmaId, d, h.horaInicio)) ?? { presentes: 0, avulsos: 0 };
+      const c = contagem.get(chaveAula(h.turmaId, d, h.horaInicio)) ?? { presentes: 0 };
       return {
         ...h,
         dia: d,
-        inscritos: h.turma._count.alunos + c.avulsos,
+        inscritos: ocupados(h.turmaId, d, h.horaInicio),
         presentes: c.presentes,
         vagasAula: h.vagas ?? h.turma.capacidade,
         professores: h.instrutores.length ? h.instrutores.map((i) => i.nome).join(" · ") : (h.turma.profissional?.nome ?? null),

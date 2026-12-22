@@ -33,6 +33,19 @@ describe("podeAcessar", () => {
     expect(podeAcessar("ADMIN", "/suporte/quadro")).toBe(true);
   });
 
+  it("aluno só vê a área do aluno, e a equipe não alcança pelo papel", () => {
+    for (const c of ["/aluno", "/aluno/comprovantes", "/aluno/remarcar"]) {
+      expect(podeAcessar("ALUNO", c)).toBe(true);
+      expect(podeAcessar("PROFESSOR", c)).toBe(false);
+      expect(podeAcessar("FINANCEIRO", c)).toBe(false);
+    }
+    for (const c of ["/", "/agenda", "/agenda/aula", "/alunos", "/alunos/acessos", "/matriculas", "/relatorios", "/suporte", "/usuarios"]) {
+      expect(podeAcessar("ALUNO", c)).toBe(false);
+    }
+    expect(paginaInicial("ALUNO")).toBe("/aluno");
+    expect(veFinanceiro("ALUNO")).toBe(false);
+  });
+
   it("admin vê tudo", () => {
     expect(podeAcessar("ADMIN", "/usuarios/1")).toBe(true);
     expect(podeAcessar("ADMIN", "/entradas")).toBe(true);

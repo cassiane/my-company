@@ -33,6 +33,7 @@ export default async function MatriculasPage({ searchParams }: { searchParams: P
 
   const where: Prisma.AlunoWhereInput = { turmas: { some: {} } };
   if (busca) where.nome = { contains: busca, mode: "insensitive" };
+  const comprovantes = await db.comprovanteAluno.count({ where: { status: "ENVIADO" } });
   const alunos = await db.aluno.findMany({
     where,
     orderBy: { nome: "asc" },
@@ -85,6 +86,7 @@ export default async function MatriculasPage({ searchParams }: { searchParams: P
   return (
     <>
       <Cabecalho titulo={<>Matrículas <SeloBeta novidade="matriculas" /></>}>
+        <BotaoLink href="/matriculas/comprovantes" variant="outlined">Comprovantes{comprovantes > 0 && ` (${comprovantes})`}</BotaoLink>
         <BotaoLink href="/matriculas/nova" startIcon={<Add />}>Nova matrícula</BotaoLink>
       </Cabecalho>
       <Paper component="form" sx={{ p: 2, mb: 2 }}>

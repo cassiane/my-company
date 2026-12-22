@@ -43,18 +43,20 @@ export default async function AulaPage({
   });
   if (!turma) notFound();
 
-  const [registros, todosAlunos, observacao] = await Promise.all([
+  const [registros, todosAlunos, observacao, remarcaram] = await Promise.all([
     db.presenca.findMany({
       where: { turmaId: turma.id, data: textoParaData(dia)!, hora },
       include: { aluno: { select: { nome: true } } },
     }),
     db.aluno.findMany({ where: { ativo: true }, orderBy: { nome: "asc" }, select: { id: true, nome: true } }),
     db.observacaoAula.findUnique({ where: { turmaId_data_hora: { turmaId: turma.id, data: textoParaData(dia)!, hora } } }),
+    db.reposicao.findMany({ where: { turmaId: turma.id, data: textoParaData(dia)!, hora }, select: { alunoId: true } }),
   ]);
 
   const linhas = montarChamada(
     turma.alunos.map((m) => m.aluno),
-    registros.map((r) => ({ alunoId: r.alunoId, nome: r.aluno.nome, presente: r.presente, avulso: r.avulso, experimental: r.experimental, valorCentavos: r.valorCentavos })),
+    registros.map((r) => ({ alunoId: r.alunoId, nome: r.aluno.nome, presente: r.presente, avulso: r.avulso, experimental: r.experimental, valorCentavos: r.valorCentavos, checkin: !!r.checkinEm, reposicao: !!r.reposicaoId })),
+    new Set(remarcaram.map((r) => r.alunoId)),
   );
   const horario = turma.horarios.find((h) => aconteceNoDia(h, dia));
   const horaFim = horario?.horaFim;

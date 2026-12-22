@@ -6,6 +6,7 @@ export function validarSenha(senha: string, confirmacao: string): string | null 
   return null;
 }
 
+/** Papéis da equipe, escolhidos em Acessos. O papel ALUNO vem só do registro do aluno. */
 export const PAPEIS: { valor: Papel; nome: string; descricao: string }[] = [
   { valor: "PROFESSOR", nome: "Professor", descricao: "Só a agenda: chamada e aluno experimental" },
   { valor: "FINANCEIRO", nome: "Financeiro", descricao: "Alunos, modalidades, matrículas, agenda, profissionais, entradas, saídas e relatório" },
@@ -13,6 +14,7 @@ export const PAPEIS: { valor: Papel; nome: string; descricao: string }[] = [
 ];
 
 export function nomePapel(papel: Papel): string {
+  if (papel === "ALUNO") return "Aluno";
   return PAPEIS.find((p) => p.valor === papel)?.nome ?? papel;
 }
 

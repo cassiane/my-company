@@ -7,6 +7,7 @@ import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Grid from "@mui/material/Grid";
 import InputAdornment from "@mui/material/InputAdornment";
+import MuiLink from "@mui/material/Link";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
@@ -29,11 +30,14 @@ export function RenovacaoForm({
   mes,
   hoje,
   modalidades,
+  comprovanteAluno,
 }: {
   acao: (estado: EstadoForm, form: FormData) => Promise<EstadoForm>;
   mes: string;
   hoje: string;
   modalidades: Modalidade[];
+  /** Comprovante enviado pelo aluno, usado se nenhum outro for anexado. */
+  comprovanteAluno: { id: string; arquivoNome: string; observacoes: string | null } | null;
 }) {
   const [marcadas, setMarcadas] = useState(() => new Set(modalidades.filter((m) => !m.jaRenovada).map((m) => m.id)));
   const [valores, setValores] = useState(() => Object.fromEntries(modalidades.map((m) => [m.id, m.valor])));
@@ -113,6 +117,14 @@ export function RenovacaoForm({
 
       <Box>
         <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Comprovante de pagamento</Typography>
+        {comprovanteAluno && (
+          <Typography variant="body2" sx={{ mb: 1, overflowWrap: "anywhere" }}>
+            <input type="hidden" name="comprovanteAlunoId" value={comprovanteAluno.id} />
+            Enviado pelo aluno:{" "}
+            <MuiLink href={`/matriculas/comprovante-aluno/${comprovanteAluno.id}`} target="_blank" rel="noopener">{comprovanteAluno.arquivoNome}</MuiLink>
+            {comprovanteAluno.observacoes && ` (“${comprovanteAluno.observacoes}”)`}. Anexe outro só se quiser trocar.
+          </Typography>
+        )}
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { sm: "center" } }}>
           <Button component="label" variant="outlined" startIcon={<AttachFile />}>
             {arquivo ? "Trocar arquivo" : "Anexar comprovante"}

@@ -8,10 +8,10 @@ import { Cabecalho, Cartao } from "@/components/ui";
 import { renovarMatricula } from "../../actions";
 import { RenovacaoForm } from "./RenovacaoForm";
 
-export default async function RenovarPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ mes?: string }> }) {
+export default async function RenovarPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ mes?: string; comprovante?: string }> }) {
   await exigirFinanceiro();
   const { id } = await params;
-  const { mes: mesBusca } = await searchParams;
+  const { mes: mesBusca, comprovante } = await searchParams;
   const mes = mesBusca && mesParaData(mesBusca) ? mesBusca : mesAtual();
   const aluno = await db.aluno.findUnique({
     where: { id },
@@ -26,6 +26,9 @@ export default async function RenovarPage({ params, searchParams }: { params: Pr
     },
   });
   if (!aluno) notFound();
+  const doAluno = comprovante
+    ? await db.comprovanteAluno.findFirst({ where: { id: comprovante, alunoId: id, status: "ENVIADO" }, select: { id: true, arquivoNome: true, observacoes: true } })
+    : null;
   const renovadas = new Set(aluno.entradas.map((e) => e.turmaId));
 
   return (
@@ -36,6 +39,7 @@ export default async function RenovarPage({ params, searchParams }: { params: Pr
           acao={renovarMatricula.bind(null, id)}
           mes={mes}
           hoje={hojeSP()}
+          comprovanteAluno={doAluno}
           modalidades={aluno.turmas.map((m) => ({
             id: m.turmaId,
             nome: m.turma.nome,

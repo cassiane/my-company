@@ -1,8 +1,8 @@
 import { SignJWT, jwtVerify } from "jose";
 
-export type Papel = "ADMIN" | "FINANCEIRO" | "PROFESSOR";
+export type Papel = "ADMIN" | "FINANCEIRO" | "PROFESSOR" | "ALUNO";
 
-const PAPEIS: Papel[] = ["ADMIN", "FINANCEIRO", "PROFESSOR"];
+const PAPEIS: Papel[] = ["ADMIN", "FINANCEIRO", "PROFESSOR", "ALUNO"];
 
 export interface DadosSessao {
   usuarioId: string;
@@ -57,10 +57,12 @@ function dentroDe(caminho: string, areas: string[]) {
  * - FINANCEIRO: agenda, alunos, modalidades (turmas), matrículas, profissionais, entradas, saídas e relatório.
  * - PROFESSOR: só a agenda (chamada e aluno experimental), sem editar horários nem modalidades.
  * - Suporte: ADMIN e FINANCEIRO (os próprios pedidos). O quadro de pedidos é só do ADMIN.
+ * - ALUNO: só a área do aluno (/aluno).
  * O professor não tem tela inicial: entra direto na agenda.
  */
 export function podeAcessar(papel: Papel, caminho: string): boolean {
   if (papel === "ADMIN") return true;
+  if (papel === "ALUNO") return dentroDe(caminho, ["/aluno"]);
   if (caminho === "/") return papel === "FINANCEIRO";
   if (dentroDe(caminho, ["/suporte/quadro"])) return false;
   if (papel === "FINANCEIRO") return dentroDe(caminho, AREAS_FINANCEIRO);
@@ -69,6 +71,7 @@ export function podeAcessar(papel: Papel, caminho: string): boolean {
 
 /** Primeira tela depois do login (e para onde volta quem abre uma área proibida). */
 export function paginaInicial(papel: Papel): string {
+  if (papel === "ALUNO") return "/aluno";
   return papel === "PROFESSOR" ? "/agenda" : "/";
 }
 
