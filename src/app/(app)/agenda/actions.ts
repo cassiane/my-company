@@ -231,3 +231,27 @@ export async function criarAulaRecorrente(dados: NovaAulaDados): Promise<{ erro?
   revalidatePath("/agenda", "layout");
   return { criados: criar.length };
 }
+
+/** Observações da aula (modalidade + dia + hora). Texto vazio apaga. */
+export async function salvarObservacaoAula(
+  turmaId: string,
+  dia: string,
+  hora: string,
+  _: EstadoForm,
+  form: FormData,
+): Promise<EstadoForm & { salvo?: boolean }> {
+  await exigirUsuario();
+  const aula = lerAula(turmaId, dia, hora);
+  const obs = texto(form, "observacoes");
+  if (obs) {
+    await db.observacaoAula.upsert({
+      where: { turmaId_data_hora: aula },
+      create: { ...aula, texto: obs },
+      update: { texto: obs },
+    });
+  } else {
+    await db.observacaoAula.deleteMany({ where: aula });
+  }
+  revalidatePath("/agenda", "layout");
+  return { salvo: true };
+}

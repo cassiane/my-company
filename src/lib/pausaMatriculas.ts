@@ -10,10 +10,13 @@ export async function pausarNaoRenovadas(): Promise<void> {
   if (hoje.slice(0, 7) < PRIMEIRO_MES_RENOVACAO) return;
   if (Number(hoje.slice(8, 10)) <= DIA_LIMITE_RENOVACAO) return;
   const mes = new Date(`${hoje.slice(0, 7)}-01T00:00:00Z`);
-  const [ativas, renovadas] = await Promise.all([
+  const [ativas, renovadas, emConferencia] = await Promise.all([
     db.matricula.findMany({ where: { situacao: "ATIVA", dataInicio: { lt: mes } }, select: { alunoId: true, turmaId: true, situacao: true, dataInicio: true } }),
     db.entrada.findMany({ where: { competencia: mes, renovacaoId: { not: null }, turmaId: { not: null } }, select: { alunoId: true, turmaId: true } }),
+    // Quem já mandou o comprovante do mês não é pausado enquanto a equipe não confere.
+    db.comprovanteAluno.findMany({ where: { competencia: mes, status: "ENVIADO" }, select: { alunoId: true } }),
   ]);
+  const aguardando = new Set(emConferencia.map((c) => c.alunoId));
   if (ativas.length === 0) return;
   const porAluno = new Map<string, Set<string>>();
   for (const r of renovadas) {
@@ -21,7 +24,7 @@ export async function pausarNaoRenovadas(): Promise<void> {
     if (!porAluno.has(r.alunoId)) porAluno.set(r.alunoId, new Set());
     porAluno.get(r.alunoId)!.add(r.turmaId!);
   }
-  const pausar = ativas.filter((m) => devePausar(m, porAluno.get(m.alunoId) ?? new Set(), hoje));
+  const pausar = ativas.filter((m) => !aguardando.has(m.alunoId) && devePausar(m, porAluno.get(m.alunoId) ?? new Set(), hoje));
   if (pausar.length === 0) return;
   await db.matricula.updateMany({
     where: { situacao: "ATIVA", OR: pausar.map(({ alunoId, turmaId }) => ({ alunoId, turmaId })) },

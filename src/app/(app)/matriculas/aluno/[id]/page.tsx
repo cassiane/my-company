@@ -9,6 +9,8 @@ import Add from "@mui/icons-material/Add";
 import Autorenew from "@mui/icons-material/Autorenew";
 import { db } from "@/lib/db";
 import { formatarData, formatarMes, mesAtual } from "@/lib/datas";
+import { DIAS_CURTOS } from "@/lib/agenda";
+import { frequentaHorario } from "@/lib/matriculas";
 import { nomeFormaPagamento } from "@/lib/pagamento";
 import { pausarNaoRenovadas } from "@/lib/pausaMatriculas";
 import { formatarReais } from "@/lib/rateio";
@@ -16,8 +18,11 @@ import { exigirFinanceiro } from "@/lib/sessao";
 import { BotaoExcluir } from "@/components/BotaoExcluir";
 import { Tabela } from "@/components/Tabela";
 import { BotaoLink, Cabecalho, Vazio } from "@/components/ui";
-import { excluirMatricula, excluirRenovacao } from "../../actions";
+import { definirHorarios, excluirMatricula, excluirRenovacao } from "../../actions";
+import { HorariosMatricula } from "../../HorariosMatricula";
 import { SituacaoMatricula } from "../../SituacaoMatricula";
+
+const textoHorario = (h: { diaSemana: number; horaInicio: string }) => `${DIAS_CURTOS[h.diaSemana]} ${h.horaInicio}`;
 
 export default async function MatriculasDoAlunoPage({ params }: { params: Promise<{ id: string }> }) {
   await exigirFinanceiro();
@@ -28,7 +33,7 @@ export default async function MatriculasDoAlunoPage({ params }: { params: Promis
     select: {
       id: true,
       nome: true,
-      turmas: { include: { turma: { select: { nome: true, mensalidadeCentavos: true } } }, orderBy: { turma: { nome: "asc" } } },
+      turmas: { include: { horarios: { select: { horarioId: true } }, turma: { select: { nome: true, mensalidadeCentavos: true, horarios: { orderBy: [{ diaSemana: "asc" }, { horaInicio: "asc" }] } } } }, orderBy: { turma: { nome: "asc" } } },
       renovacoes: {
         orderBy: [{ competencia: "desc" }, { criadoEm: "desc" }],
         select: {
@@ -71,8 +76,20 @@ export default async function MatriculasDoAlunoPage({ params }: { params: Promis
                     Desde {formatarData(m.dataInicio)}
                     {m.turma.mensalidadeCentavos != null && ` · mensalidade ${formatarReais(m.turma.mensalidadeCentavos)}`}
                   </Typography>
+                  {m.turma.horarios.length > 1 && (
+                    <Typography variant="body2" color="text.secondary">
+                      Horários: {m.horarios.length === 0 ? "todos (marque os do aluno para liberar a remarcação)" : m.turma.horarios.filter((h) => frequentaHorario(m.horarios, h.id)).map(textoHorario).join(", ")}
+                    </Typography>
+                  )}
                 </Box>
-                <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                <Stack direction="row" sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+                  {m.turma.horarios.length > 1 && (
+                    <HorariosMatricula
+                      modalidade={m.turma.nome}
+                      acao={definirHorarios.bind(null, id, m.turmaId)}
+                      horarios={m.turma.horarios.map((h) => ({ id: h.id, texto: textoHorario(h), frequenta: frequentaHorario(m.horarios, h.id) }))}
+                    />
+                  )}
                   <SituacaoMatricula alunoId={id} turmaId={m.turmaId} situacao={m.situacao} />
                   <BotaoExcluir
                     acao={excluirMatricula.bind(null, id, m.turmaId)}

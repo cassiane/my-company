@@ -10,11 +10,14 @@ import ArrowBack from "@mui/icons-material/ArrowBack";
 import CalendarTodayOutlined from "@mui/icons-material/CalendarTodayOutlined";
 import AccessTime from "@mui/icons-material/AccessTime";
 import { db } from "@/lib/db";
+import { frequentaHorario } from "@/lib/matriculas";
 import { pausarNaoRenovadas } from "@/lib/pausaMatriculas";
 import { exigirUsuario } from "@/lib/sessao";
 import { textoParaData } from "@/lib/datas";
 import { DIAS_SEMANA, aconteceNoDia, corDaTurma, diaBr, diaDaSemana, lerDia, lerHora, montarChamada } from "@/lib/agenda";
 import { Chamada } from "./Chamada";
+import { ObservacoesAula } from "./ObservacoesAula";
+import { salvarObservacaoAula } from "../actions";
 
 export default async function AulaPage({
   searchParams,
@@ -32,7 +35,7 @@ export default async function AulaPage({
     where: { id: sp.turma },
     include: {
       profissional: { select: { nome: true } },
-      alunos: { where: { situacao: "ATIVA", aluno: { ativo: true } }, include: { aluno: { select: { id: true, nome: true } } } },
+      alunos: { where: { situacao: "ATIVA", aluno: { ativo: true } }, include: { aluno: { select: { id: true, nome: true } }, horarios: { select: { horarioId: true } } } },
       horarios: {
         where: { diaSemana: diaDaSemana(dia), horaInicio: hora },
         include: { instrutores: { select: { nome: true }, orderBy: { nome: "asc" } } },
@@ -41,19 +44,23 @@ export default async function AulaPage({
   });
   if (!turma) notFound();
 
-  const [registros, todosAlunos] = await Promise.all([
+  const [registros, todosAlunos, observacao, remarcaram] = await Promise.all([
     db.presenca.findMany({
       where: { turmaId: turma.id, data: textoParaData(dia)!, hora },
       include: { aluno: { select: { nome: true } } },
     }),
     db.aluno.findMany({ where: { ativo: true }, orderBy: { nome: "asc" }, select: { id: true, nome: true } }),
+    db.observacaoAula.findUnique({ where: { turmaId_data_hora: { turmaId: turma.id, data: textoParaData(dia)!, hora } } }),
+    db.reposicao.findMany({ where: { turmaId: turma.id, data: textoParaData(dia)!, hora }, select: { alunoId: true } }),
   ]);
 
-  const linhas = montarChamada(
-    turma.alunos.map((m) => m.aluno),
-    registros.map((r) => ({ alunoId: r.alunoId, nome: r.aluno.nome, presente: r.presente, avulso: r.avulso, experimental: r.experimental, valorCentavos: r.valorCentavos })),
-  );
   const horario = turma.horarios.find((h) => aconteceNoDia(h, dia));
+  const linhas = montarChamada(
+    // Só quem frequenta este horário (aula extra, sem horário fixo: todos da modalidade).
+    turma.alunos.filter((m) => !horario || frequentaHorario(m.horarios, horario.id)).map((m) => m.aluno),
+    registros.map((r) => ({ alunoId: r.alunoId, nome: r.aluno.nome, presente: r.presente, avulso: r.avulso, experimental: r.experimental, valorCentavos: r.valorCentavos, checkin: !!r.checkinEm, reposicao: !!r.reposicaoId })),
+    new Set(remarcaram.map((r) => r.alunoId)),
+  );
   const horaFim = horario?.horaFim;
   const professores = horario?.instrutores.length ? horario.instrutores.map((i) => i.nome).join(" · ") : turma.profissional?.nome;
 
@@ -91,6 +98,7 @@ export default async function AulaPage({
           linhas={linhas}
           alunos={todosAlunos}
         />
+        <ObservacoesAula acao={salvarObservacaoAula.bind(null, turma.id, dia, hora)} texto={observacao?.texto ?? ""} />
       </Box>
     </>
   );

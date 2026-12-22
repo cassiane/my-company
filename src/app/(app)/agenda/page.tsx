@@ -16,7 +16,9 @@ import EditCalendarOutlined from "@mui/icons-material/EditCalendarOutlined";
 import PersonOutline from "@mui/icons-material/PersonOutlined";
 import CheckCircleOutline from "@mui/icons-material/CheckCircleOutlined";
 import AccessTime from "@mui/icons-material/AccessTime";
+import EventNoteOutlined from "@mui/icons-material/EventNoteOutlined";
 import { db } from "@/lib/db";
+import { carregarOcupacao } from "@/lib/vagas";
 import { exigirUsuario } from "@/lib/sessao";
 import { veFinanceiro } from "@/lib/token";
 import { pausarNaoRenovadas } from "@/lib/pausaMatriculas";
@@ -37,6 +39,7 @@ import {
 } from "@/lib/agenda";
 import { Cabecalho, Vazio } from "@/components/ui";
 import { SeloBeta } from "@/components/SeloBeta";
+import ArrastarSemana from "./ArrastarSemana";
 import { FiltroProfessor } from "./FiltroProfessor";
 import { NovaAula } from "./NovaAula";
 
@@ -85,7 +88,6 @@ export default async function AgendaPage({
             nome: true,
             capacidade: true,
             profissional: { select: { nome: true } },
-            _count: { select: { alunos: { where: { situacao: "ATIVA", aluno: { ativo: true } } } } },
           },
         },
       },
@@ -94,36 +96,47 @@ export default async function AgendaPage({
     db.turma.findMany({ where: { ativa: true }, orderBy: { nome: "asc" }, select: { id: true, nome: true, profissionalId: true, capacidade: true } }),
   ]);
 
+  const ocupados = await carregarOcupacao(db, [...new Set(horarios.map((h) => h.turmaId))], semana[0], semana[6]);
   const presencas = await db.presenca.findMany({
     where: {
       turmaId: { in: [...new Set(horarios.map((h) => h.turmaId))] },
       data: { gte: textoParaData(semana[0])!, lte: textoParaData(semana[6])! },
     },
-    select: { turmaId: true, data: true, hora: true, presente: true, avulso: true },
+    select: { turmaId: true, data: true, hora: true, presente: true },
   });
-  const contagem = new Map<string, { presentes: number; avulsos: number }>();
+  const compromissos = await db.compromisso.findMany({
+    where: { usuarioId: usuario.usuarioId, data: { gte: textoParaData(semana[0])!, lte: textoParaData(semana[6])! } },
+    orderBy: [{ data: "asc" }, { horaInicio: "asc" }],
+  });
+  const compromissosDoDia = (d: string): Compromisso[] =>
+    compromissos
+      .filter((c) => c.data.toISOString().slice(0, 10) === d)
+      .map((c) => ({ id: c.id, titulo: c.titulo, horaInicio: c.horaInicio, horaFim: c.horaFim, observacoes: c.observacoes }));
+
+  const contagem = new Map<string, { presentes: number }>();
   for (const p of presencas) {
     const k = chaveAula(p.turmaId, p.data.toISOString().slice(0, 10), p.hora);
-    const c = contagem.get(k) ?? { presentes: 0, avulsos: 0 };
+    const c = contagem.get(k) ?? { presentes: 0 };
     if (p.presente) c.presentes++;
-    if (p.avulso) c.avulsos++;
     contagem.set(k, c);
   }
 
   const aulas = (d: string) =>
     aulasDoDia(horarios, d).map((h) => {
-      const c = contagem.get(chaveAula(h.turmaId, d, h.horaInicio)) ?? { presentes: 0, avulsos: 0 };
+      const c = contagem.get(chaveAula(h.turmaId, d, h.horaInicio)) ?? { presentes: 0 };
       return {
         ...h,
         dia: d,
-        inscritos: h.turma._count.alunos + c.avulsos,
+        inscritos: ocupados(h.turmaId, d, h.horaInicio, h.id),
         presentes: c.presentes,
         vagasAula: h.vagas ?? h.turma.capacidade,
         professores: h.instrutores.length ? h.instrutores.map((i) => i.nome).join(" · ") : (h.turma.profissional?.nome ?? null),
       };
     });
 
-  const passo = modo === "semana" ? 7 : 1;
+  // As setas e o arraste da faixa dos dias trocam de semana (no modo dia e no modo semana).
+  const semanaAnterior = link(somarDias(dia, -7), modo, prof);
+  const semanaSeguinte = link(somarDias(dia, 7), modo, prof);
 
   return (
     <>
@@ -135,6 +148,9 @@ export default async function AgendaPage({
           </Stack>
         }
       >
+        <Button component={NextLink} href={`/agenda/compromisso/novo?dia=${dia}`} variant="outlined" startIcon={<EventNoteOutlined />}>
+          Compromisso
+        </Button>
         {equipe && <NovaAula turmas={turmasAtivas} profissionais={profissionais} />}
         {equipe && (
           <Button component={NextLink} href="/agenda/horarios" variant="outlined" startIcon={<EditCalendarOutlined />}>
@@ -153,7 +169,7 @@ export default async function AgendaPage({
         </Stack>
 
         <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
-          <IconButton component={NextLink} href={link(somarDias(dia, -passo), modo, prof)} aria-label="Anterior">
+          <IconButton component={NextLink} href={semanaAnterior} aria-label="Semana anterior">
             <ChevronLeft />
           </IconButton>
           <Typography variant="h6" component="h2" sx={{ fontWeight: 600 }}>{mesAno(dia)}</Typography>
@@ -161,12 +177,13 @@ export default async function AgendaPage({
             {dia !== hoje && (
               <Button size="small" component={NextLink} href={link(hoje, modo, prof)}>Hoje</Button>
             )}
-            <IconButton component={NextLink} href={link(somarDias(dia, passo), modo, prof)} aria-label="Próximo">
+            <IconButton component={NextLink} href={semanaSeguinte} aria-label="Próxima semana">
               <ChevronRight />
             </IconButton>
           </Stack>
         </Stack>
 
+        <ArrastarSemana anterior={semanaAnterior} proxima={semanaSeguinte}>
         <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 0.5, mt: 1 }}>
           {semana.map((d) => {
             const selecionado = modo === "dia" && d === dia;
@@ -194,6 +211,10 @@ export default async function AgendaPage({
             );
           })}
         </Box>
+        </ArrastarSemana>
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", textAlign: "center", mt: 0.5 }}>
+          Arraste os dias para o lado para trocar de semana.
+        </Typography>
       </Paper>
 
       {horarios.length === 0 ? (
@@ -208,7 +229,7 @@ export default async function AgendaPage({
           </Vazio>
         </Paper>
       ) : modo === "dia" ? (
-        <ListaDoDia aulas={aulas(dia)} />
+        <ListaDoDia aulas={aulas(dia)} compromissos={compromissosDoDia(dia)} />
       ) : (
         <Stack spacing={2}>
           {semana.map((d) => (
@@ -217,7 +238,7 @@ export default async function AgendaPage({
                 {DIAS_SEMANA[diaDaSemana(d)]}, {diaBr(d).slice(0, 5)}
                 {d === hoje && <Chip label="Hoje" size="small" color="primary" sx={{ ml: 1 }} />}
               </Typography>
-              <ListaDoDia aulas={aulas(d)} compacta />
+              <ListaDoDia aulas={aulas(d)} compromissos={compromissosDoDia(d)} compacta />
             </Box>
           ))}
         </Stack>
@@ -238,17 +259,58 @@ type Aula = {
   turma: { id: string; nome: string; capacidade: number | null; profissional: { nome: string } | null };
 };
 
-function ListaDoDia({ aulas, compacta = false }: { aulas: Aula[]; compacta?: boolean }) {
-  if (aulas.length === 0) {
+type Compromisso = { id: string; titulo: string; horaInicio: string; horaFim: string; observacoes: string | null };
+
+function ListaDoDia({ aulas, compromissos, compacta = false }: { aulas: Aula[]; compromissos: Compromisso[]; compacta?: boolean }) {
+  const itens = [
+    ...aulas.map((a) => ({ tipo: "aula" as const, hora: a.horaInicio, a })),
+    ...compromissos.map((c) => ({ tipo: "compromisso" as const, hora: c.horaInicio, c })),
+  ].sort((x, y) => x.hora.localeCompare(y.hora));
+  if (itens.length === 0) {
     return (
       <Typography variant="body2" color="text.secondary" sx={{ py: compacta ? 0.5 : 4, textAlign: compacta ? "left" : "center" }}>
-        Nenhuma aula neste dia.
+        Nenhuma aula ou compromisso neste dia.
       </Typography>
     );
   }
   return (
     <Stack spacing={1.25}>
-      {aulas.map((a) => {
+      {itens.map((item) => {
+        if (item.tipo === "compromisso") {
+          const c = item.c;
+          return (
+            <Stack key={c.id} direction="row" spacing={1.5} sx={{ alignItems: "stretch" }}>
+              {!compacta && (
+                <Typography variant="caption" color="text.secondary" sx={{ width: 32, pt: 1.5, flexShrink: 0 }}>
+                  {c.horaInicio.slice(0, 2)}h
+                </Typography>
+              )}
+              <Card variant="outlined" sx={{ flex: 1, minWidth: 0, borderLeft: 5, borderLeftColor: "grey.500", borderStyle: "dashed", bgcolor: "grey.50" }}>
+                <CardActionArea component={NextLink} href={`/agenda/compromisso/${c.id}`} sx={{ p: 1.5 }}>
+                  <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
+                        <EventNoteOutlined sx={{ fontSize: 18, color: "text.secondary" }} />
+                        <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{c.titulo}</Typography>
+                      </Stack>
+                      <Typography variant="body2" color="text.secondary">Compromisso pessoal</Typography>
+                      {c.observacoes && (
+                        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, overflowWrap: "anywhere", whiteSpace: "pre-line" }}>
+                          {c.observacoes}
+                        </Typography>
+                      )}
+                    </Box>
+                    <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", color: "text.secondary", flexShrink: 0 }}>
+                      <AccessTime sx={{ fontSize: 16 }} />
+                      <Typography variant="body2">{c.horaInicio}–{c.horaFim}</Typography>
+                    </Stack>
+                  </Stack>
+                </CardActionArea>
+              </Card>
+            </Stack>
+          );
+        }
+        const a = item.a;
         const href = `/agenda/aula?${new URLSearchParams({ turma: a.turma.id, dia: a.dia, hora: a.horaInicio })}`;
         return (
           <Stack key={a.id} direction="row" spacing={1.5} sx={{ alignItems: "stretch" }}>

@@ -11,11 +11,12 @@ import { lerFormaPagamento } from "@/lib/pagamento";
 import { exigirFinanceiro } from "@/lib/sessao";
 
 function atualizarTelas(alunoId: string) {
-  revalidatePath("/matriculas");
+  revalidatePath("/matriculas", "layout");
+  revalidatePath("/aluno", "layout");
   revalidatePath(`/matriculas/aluno/${alunoId}`);
   revalidatePath("/entradas");
   revalidatePath("/turmas");
-  revalidatePath("/agenda");
+  revalidatePath("/agenda", "layout");
 }
 
 /** Matricula um aluno numa modalidade (ou reativa uma matrícula pausada/cancelada). */
@@ -47,6 +48,22 @@ export async function mudarSituacao(alunoId: string, turmaId: string, situacaoTe
   await db.matricula.update({ where: { alunoId_turmaId: { alunoId, turmaId } }, data: { situacao } });
   atualizarTelas(alunoId);
   return undefined;
+}
+
+/** Escolhe os horários da modalidade que o aluno frequenta (todos marcados = sem restrição). */
+export async function definirHorarios(alunoId: string, turmaId: string, _: EstadoForm, form: FormData): Promise<EstadoForm> {
+  await exigirFinanceiro();
+  const daTurma = (await db.horarioTurma.findMany({ where: { turmaId }, select: { id: true } })).map((h) => h.id);
+  const marcados = new Set(form.getAll("horarios").map(String));
+  const escolhidos = daTurma.filter((id) => marcados.has(id));
+  if (escolhidos.length === 0) return { erro: "Marque ao menos um horário." };
+  const gravar = escolhidos.length === daTurma.length ? [] : escolhidos;
+  await db.$transaction([
+    db.matriculaHorario.deleteMany({ where: { alunoId, turmaId } }),
+    db.matriculaHorario.createMany({ data: gravar.map((horarioId) => ({ alunoId, turmaId, horarioId })) }),
+  ]);
+  atualizarTelas(alunoId);
+  return { erro: undefined };
 }
 
 /** Apaga uma matrícula feita por engano (as mensalidades já lançadas continuam). */
@@ -102,6 +119,13 @@ export async function renovarMatricula(alunoId: string, _: EstadoForm, form: For
   const erroArquivo = validarComprovante(comprovante);
   if (erroArquivo) return { erro: erroArquivo };
 
+  // Comprovante que o aluno enviou pela área dele (vale quando a equipe não anexa outro).
+  const comprovanteAlunoId = texto(form, "comprovanteAlunoId");
+  const doAluno = comprovanteAlunoId
+    ? await db.comprovanteAluno.findFirst({ where: { id: comprovanteAlunoId, alunoId, status: "ENVIADO" } })
+    : null;
+  if (comprovanteAlunoId && !doAluno) return { erro: "O comprovante enviado pelo aluno já foi conferido ou excluído." };
+
   const observacoes = textoOuNulo(form, "observacoes");
   await db.$transaction([
     db.renovacao.create({
@@ -111,16 +135,24 @@ export async function renovarMatricula(alunoId: string, _: EstadoForm, form: For
         dataPagamento,
         formaPagamento,
         observacoes,
-        ...(comprovante && {
-          comprovanteNome: comprovante.name.slice(0, 200),
-          comprovanteTipo: comprovante.type,
-          comprovante: new Uint8Array(await comprovante.arrayBuffer()),
-        }),
+        ...(comprovante
+          ? {
+              comprovanteNome: comprovante.name.slice(0, 200),
+              comprovanteTipo: comprovante.type,
+              comprovante: new Uint8Array(await comprovante.arrayBuffer()),
+            }
+          : doAluno && {
+              comprovanteNome: doAluno.arquivoNome,
+              comprovanteTipo: doAluno.arquivoTipo,
+              comprovante: new Uint8Array(doAluno.arquivo),
+            }),
+        ...(doAluno && { comprovantesAluno: { connect: { id: doAluno.id } } }),
         entradas: {
           create: itens.map((i) => ({ alunoId, turmaId: i.turmaId, competencia, dataPagamento, formaPagamento, valorCentavos: i.valorCentavos, observacoes })),
         },
       },
     }),
+    ...(doAluno ? [db.comprovanteAluno.update({ where: { id: doAluno.id }, data: { status: "ACEITO" } })] : []),
     // Renovar o mês atual (ou um mês futuro) deixa a matrícula ativa de novo.
     ...(mes >= mesAtual()
       ? [db.matricula.updateMany({ where: { alunoId, turmaId: { in: turmaIds } }, data: { situacao: "ATIVA" } })]
@@ -133,7 +165,11 @@ export async function renovarMatricula(alunoId: string, _: EstadoForm, form: For
 /** Desfaz uma renovação (apaga também as mensalidades que ela gerou). */
 export async function excluirRenovacao(id: string): Promise<EstadoForm> {
   await exigirFinanceiro();
-  const r = await db.renovacao.delete({ where: { id } });
+  // O comprovante que o aluno enviou volta para a conferência.
+  const [, r] = await db.$transaction([
+    db.comprovanteAluno.updateMany({ where: { renovacaoId: id }, data: { status: "ENVIADO" } }),
+    db.renovacao.delete({ where: { id } }),
+  ]);
   atualizarTelas(r.alunoId);
   redirect(`/matriculas/aluno/${r.alunoId}`);
 }

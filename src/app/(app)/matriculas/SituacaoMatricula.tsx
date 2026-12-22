@@ -18,7 +18,7 @@ export function SituacaoMatricula({ alunoId, turmaId, situacao }: { alunoId: str
       label="Situação"
       value={valor}
       disabled={salvando}
-      sx={{ minWidth: 150 }}
+      sx={{ width: 150 }}
       onChange={(e) => {
         const novo = e.target.value as Situacao;
         setValor(novo);

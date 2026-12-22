@@ -21,6 +21,11 @@ export function hojeSP(agora: Date = new Date()): string {
   }).format(agora);
 }
 
+/** Hora atual no fuso de São Paulo, como "HH:MM". */
+export function horaSP(agora: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(agora);
+}
+
 /** "AAAA-MM-DD" válido ou null. */
 export function lerDia(texto: string | undefined | null): string | null {
   return texto && textoParaData(texto) ? texto : null;
@@ -169,6 +174,12 @@ export interface LinhaChamada {
   /** Aluno em aula experimental (avulso) e o valor cobrado por ela. */
   experimental?: boolean;
   valorCentavos?: number | null;
+  /** O aluno fez check-in pela área do aluno. */
+  checkin?: boolean;
+  /** Está nesta aula para repor outra. */
+  reposicao?: boolean;
+  /** Avisou que não vem a esta aula (vai repor em outra). */
+  remarcou?: boolean;
 }
 
 /**
@@ -177,7 +188,8 @@ export interface LinhaChamada {
  */
 export function montarChamada(
   daTurma: { id: string; nome: string }[],
-  registros: { alunoId: string; nome: string; presente: boolean | null; avulso: boolean; experimental?: boolean; valorCentavos?: number | null }[],
+  registros: { alunoId: string; nome: string; presente: boolean | null; avulso: boolean; experimental?: boolean; valorCentavos?: number | null; checkin?: boolean; reposicao?: boolean }[],
+  remarcaram: Set<string> = new Set(),
 ): LinhaChamada[] {
   const linhas = new Map<string, LinhaChamada>();
   for (const a of daTurma) linhas.set(a.id, { alunoId: a.id, nome: a.nome, avulso: false, presente: null });
@@ -189,7 +201,10 @@ export function montarChamada(
       avulso: ja ? false : r.avulso,
       presente: r.presente,
       ...(!ja && r.experimental && { experimental: true, valorCentavos: r.valorCentavos ?? null }),
+      ...(r.checkin && { checkin: true }),
+      ...(!ja && r.reposicao && { reposicao: true }),
     });
   }
+  for (const l of linhas.values()) if (remarcaram.has(l.alunoId)) l.remarcou = true;
   return [...linhas.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 }
