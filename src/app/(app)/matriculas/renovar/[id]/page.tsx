@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { mesAtual, mesParaData } from "@/lib/datas";
-import { centavosParaCampo } from "@/lib/dinheiro";
+import { camposPreco, itemMensalidade } from "@/lib/mensalidade";
 import { hojeSP } from "@/lib/matriculas";
 import { exigirFinanceiro } from "@/lib/sessao";
 import { Cabecalho, Cartao } from "@/components/ui";
@@ -19,7 +19,7 @@ export default async function RenovarPage({ params, searchParams }: { params: Pr
       nome: true,
       turmas: {
         where: { situacao: { not: "CANCELADA" } },
-        include: { turma: { select: { nome: true, mensalidadeCentavos: true } } },
+        include: { horarios: { select: { horarioId: true } }, turma: { select: { nome: true, categoria: true, ...camposPreco, horarios: { select: { id: true, dataFim: true } } } } },
         orderBy: { turma: { nome: "asc" } },
       },
       entradas: { where: { competencia: mesParaData(mes)!, renovacaoId: { not: null } }, select: { turmaId: true } },
@@ -44,7 +44,7 @@ export default async function RenovarPage({ params, searchParams }: { params: Pr
             id: m.turmaId,
             nome: m.turma.nome,
             situacao: m.situacao,
-            valor: centavosParaCampo(m.turma.mensalidadeCentavos),
+            preco: itemMensalidade(m, hojeSP()),
             jaRenovada: renovadas.has(m.turmaId),
           }))}
         />

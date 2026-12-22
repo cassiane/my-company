@@ -5,12 +5,14 @@ import MuiLink from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import type { SituacaoMatricula as Situacao } from "@prisma/client";
 import Add from "@mui/icons-material/Add";
 import Autorenew from "@mui/icons-material/Autorenew";
 import { db } from "@/lib/db";
 import { formatarData, formatarMes, mesAtual } from "@/lib/datas";
 import { DIAS_CURTOS } from "@/lib/agenda";
-import { frequentaHorario } from "@/lib/matriculas";
+import { DESCONTO_PERCENTUAL, camposPreco, cobraPorVezes, itemMensalidade, mensalidadeDoAluno } from "@/lib/mensalidade";
+import { frequentaHorario, hojeSP } from "@/lib/matriculas";
 import { nomeFormaPagamento } from "@/lib/pagamento";
 import { pausarNaoRenovadas } from "@/lib/pausaMatriculas";
 import { formatarReais } from "@/lib/rateio";
@@ -24,6 +26,26 @@ import { SituacaoMatricula } from "../../SituacaoMatricula";
 
 const textoHorario = (h: { diaSemana: number; horaInicio: string }) => `${DIAS_CURTOS[h.diaSemana]} ${h.horaInicio}`;
 
+type Matricula = Parameters<typeof itemMensalidade>[0] & { situacao: Situacao; turma: { nome: string } };
+
+/** Valor da matrícula, contando junto as outras matrículas ativas. */
+function textoMensalidade(m: Matricula, todas: Matricula[]) {
+  const item = itemMensalidade(m, hojeSP());
+  const { valorCentavos, vezes, cheioCentavos, aulasDesconto, descontoCentavos } = mensalidadeDoAluno(item, todas.filter((x) => x.situacao === "ATIVA").map((x) => itemMensalidade(x, hojeSP())));
+  const onde = m.turma.categoria ?? m.turma.nome;
+  const naSemana = vezes ? `${vezes}x na semana em ${onde}` : "";
+  if (valorCentavos !== null) {
+    const detalhes = [
+      valorCentavos + descontoCentavos !== cheioCentavos && `parte de ${formatarReais(cheioCentavos!)}`,
+      naSemana,
+      aulasDesconto && `já com ${DESCONTO_PERCENTUAL}% de desconto por ${aulasDesconto} aulas na semana`,
+    ].filter(Boolean);
+    return ` · mensalidade ${formatarReais(valorCentavos)}${detalhes.length ? ` (${detalhes.join(", ")})` : ""}`;
+  }
+  if (!cobraPorVezes(m.turma)) return "";
+  return vezes ? ` · mensalidade sem valor cadastrado (${naSemana})` : ` · mensalidade a definir: marque os horários do aluno em ${onde}`;
+}
+
 export default async function MatriculasDoAlunoPage({ params }: { params: Promise<{ id: string }> }) {
   await exigirFinanceiro();
   await pausarNaoRenovadas();
@@ -33,7 +55,7 @@ export default async function MatriculasDoAlunoPage({ params }: { params: Promis
     select: {
       id: true,
       nome: true,
-      turmas: { include: { horarios: { select: { horarioId: true } }, turma: { select: { nome: true, mensalidadeCentavos: true, horarios: { orderBy: [{ diaSemana: "asc" }, { horaInicio: "asc" }] } } } }, orderBy: { turma: { nome: "asc" } } },
+      turmas: { include: { horarios: { select: { horarioId: true } }, turma: { select: { nome: true, categoria: true, ...camposPreco, horarios: { orderBy: [{ diaSemana: "asc" }, { horaInicio: "asc" }] } } } }, orderBy: { turma: { nome: "asc" } } },
       renovacoes: {
         orderBy: [{ competencia: "desc" }, { criadoEm: "desc" }],
         select: {
@@ -74,7 +96,7 @@ export default async function MatriculasDoAlunoPage({ params }: { params: Promis
                   <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{m.turma.nome}</Typography>
                   <Typography variant="body2" color="text.secondary">
                     Desde {formatarData(m.dataInicio)}
-                    {m.turma.mensalidadeCentavos != null && ` · mensalidade ${formatarReais(m.turma.mensalidadeCentavos)}`}
+                    {textoMensalidade(m, aluno.turmas)}
                   </Typography>
                   {m.turma.horarios.length > 1 && (
                     <Typography variant="body2" color="text.secondary">

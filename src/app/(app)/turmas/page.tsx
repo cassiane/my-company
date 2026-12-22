@@ -10,10 +10,21 @@ import { hojeSP } from "@/lib/agenda";
 import { db } from "@/lib/db";
 import { horariosDaModalidade, professoresDaModalidade } from "@/lib/modalidades";
 import { exigirFinanceiro } from "@/lib/sessao";
+import { cobraPorVezes, type Precos } from "@/lib/mensalidade";
 import { veFinanceiro } from "@/lib/token";
 import { formatarReais } from "@/lib/rateio";
 import { Tabela } from "@/components/Tabela";
 import { BotaoLink, Cabecalho, LinkTexto, Situacao } from "@/components/ui";
+
+const reais = (v: number | null) => (v === null ? "—" : formatarReais(v));
+
+/** Um valor ou um por quantidade de aulas na semana. */
+function precos(t: Precos) {
+  if (!cobraPorVezes(t)) return reais(t.mensalidadeCentavos);
+  return [["1x", t.mensalidadeCentavos], ["2x", t.mensalidade2xCentavos], ["3x+", t.mensalidade3xCentavos] as const]
+    .filter(([, v]) => v !== null)
+    .map(([vezes, v]) => <Box key={vezes} sx={{ whiteSpace: "nowrap" }}>{vezes} {reais(v as number)}</Box>);
+}
 
 export default async function TurmasPage({ searchParams }: { searchParams: Promise<{ situacao?: string }> }) {
   const usuario = await exigirFinanceiro();
@@ -63,12 +74,13 @@ export default async function TurmasPage({ searchParams }: { searchParams: Promi
               <LinkTexto href={`/turmas/${t.id}`}>{t.nome}</LinkTexto>
               {!t.ativa && <Situacao ativo={false} nao="Inativa" />}
             </Stack>
+            {t.categoria && <Typography variant="body2" color="text.secondary">Categoria: {t.categoria}</Typography>}
             {/* No celular a coluna Professor some: o nome vai embaixo da modalidade. */}
             {professores && <Typography variant="body2" color="text.secondary" sx={{ display: { md: "none" } }}>{professores}</Typography>}
           </Box>,
           horariosDaModalidade(t, hoje).map((l) => <div key={l}>{l}</div>),
           professores,
-          ...(mostrarValor ? [t.mensalidadeCentavos != null ? formatarReais(t.mensalidadeCentavos) : "—"] : []),
+          ...(mostrarValor ? [precos(t)] : []),
           <LinkTexto key="q" href={`/turmas/${t.id}`}>{t._count.alunos}</LinkTexto>,
           ];
         })}

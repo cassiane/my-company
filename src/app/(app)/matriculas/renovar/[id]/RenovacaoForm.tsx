@@ -17,13 +17,14 @@ import AttachFile from "@mui/icons-material/AttachFile";
 import type { SituacaoMatricula } from "@prisma/client";
 import { CampoMes } from "@/components/CampoMes";
 import { Formulario } from "@/components/Formulario";
-import { reaisParaCentavos } from "@/lib/dinheiro";
+import { centavosParaCampo, reaisParaCentavos } from "@/lib/dinheiro";
 import type { EstadoForm } from "@/lib/form";
 import { COMPROVANTE_MAX_BYTES, nomeSituacao } from "@/lib/matriculas";
+import { DESCONTO_PERCENTUAL, cobraPorVezes, mensalidadeDoAluno, type ItemMensalidade } from "@/lib/mensalidade";
 import { FORMAS_PAGAMENTO } from "@/lib/pagamento";
 import { formatarReais } from "@/lib/rateio";
 
-type Modalidade = { id: string; nome: string; situacao: SituacaoMatricula; valor: string; jaRenovada: boolean };
+type Modalidade = { id: string; nome: string; situacao: SituacaoMatricula; preco: ItemMensalidade; jaRenovada: boolean };
 
 export function RenovacaoForm({
   acao,
@@ -40,7 +41,13 @@ export function RenovacaoForm({
   comprovanteAluno: { id: string; arquivoNome: string; observacoes: string | null } | null;
 }) {
   const [marcadas, setMarcadas] = useState(() => new Set(modalidades.filter((m) => !m.jaRenovada).map((m) => m.id)));
-  const [valores, setValores] = useState(() => Object.fromEntries(modalidades.map((m) => [m.id, m.valor])));
+  // Só os valores que a equipe digitou; os outros seguem as modalidades marcadas (aulas da mesma categoria e desconto).
+  const [digitados, setDigitados] = useState<Record<string, string>>({});
+  const noMes = modalidades.filter((m) => m.jaRenovada || marcadas.has(m.id)).map((m) => m.preco);
+  const calculo = Object.fromEntries(modalidades.map((m) => [m.id, mensalidadeDoAluno(m.preco, noMes)]));
+  const valores = Object.fromEntries(modalidades.map((m) => [m.id, digitados[m.id] ?? centavosParaCampo(calculo[m.id].valorCentavos)]));
+  const comDesconto = modalidades.filter((m) => marcadas.has(m.id) && digitados[m.id] === undefined && calculo[m.id].descontoCentavos > 0);
+  const desconto = comDesconto.reduce((s, m) => s + calculo[m.id].descontoCentavos, 0);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const total = modalidades.reduce((s, m) => s + (marcadas.has(m.id) ? reaisParaCentavos(valores[m.id] ?? "") ?? 0 : 0), 0);
   const grande = arquivo != null && arquivo.size > COMPROVANTE_MAX_BYTES;
@@ -93,6 +100,7 @@ export function RenovacaoForm({
                       {m.nome}
                       <Typography component="span" variant="body2" color="text.secondary">
                         {m.jaRenovada ? " · já renovada neste mês" : m.situacao !== "ATIVA" ? ` · ${nomeSituacao(m.situacao).toLowerCase()}` : ""}
+                        {!cobraPorVezes(m.preco) ? "" : calculo[m.id].vezes ? ` · ${calculo[m.id].vezes}x na semana em ${m.preco.categoria ?? m.nome}` : " · horários do aluno não marcados"}
                       </Typography>
                     </span>
                   }
@@ -102,7 +110,7 @@ export function RenovacaoForm({
                   name={`valor_${m.id}`}
                   label="Valor"
                   value={valores[m.id] ?? ""}
-                  onChange={(e) => setValores((v) => ({ ...v, [m.id]: e.target.value }))}
+                  onChange={(e) => setDigitados((v) => ({ ...v, [m.id]: e.target.value }))}
                   disabled={!marcadas.has(m.id)}
                   placeholder="150,00"
                   sx={{ width: { xs: "100%", sm: 160 } }}
@@ -112,6 +120,11 @@ export function RenovacaoForm({
             </Paper>
           ))}
         </Stack>
+        {desconto > 0 && (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1, textAlign: "right" }}>
+            Valores já com {DESCONTO_PERCENTUAL}% de desconto por {calculo[comDesconto[0].id].aulasDesconto} aulas na semana (− {formatarReais(desconto)})
+          </Typography>
+        )}
         <Typography sx={{ mt: 1, fontWeight: 600, textAlign: "right" }}>Total: {formatarReais(total)}</Typography>
       </Box>
 

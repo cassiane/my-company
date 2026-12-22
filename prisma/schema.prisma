@@ -72,28 +72,35 @@ model Aluno {
 }
 
 model Turma {
-  id                   String           @id @default(cuid())
-  nome                 String
-  descricao            String?
-  diasHorario          String? // texto antigo; os horários agora ficam em HorarioTurma (agenda)
-  ativa                Boolean          @default(true)
+  id                    String           @id @default(cuid())
+  nome                  String
+  descricao             String?
+  // Modalidades da mesma categoria aceitam reposição entre si (vazio = só nela mesma).
+  categoria             String?
+  diasHorario           String? // texto antigo; os horários agora ficam em HorarioTurma (agenda)
+  ativa                 Boolean          @default(true)
   // Número de vagas por aula (opcional). Aparece na agenda como "alunos/vagas".
-  capacidade           Int?
-  // Valor da mensalidade da turma, para pré-preencher novas entradas.
-  mensalidadeCentavos  Int?
+  capacidade            Int?
+  // Valor da mensalidade, para pré-preencher as renovações. Com os valores de 2x ou 3x
+  // preenchidos, este é o de 1x na semana (ver src/lib/mensalidade.ts).
+  mensalidadeCentavos   Int?
+  mensalidade2xCentavos Int?
+  mensalidade3xCentavos Int? // 3x ou mais
   // Valor da aula experimental: 0 = gratuita, vazio = a combinar.
-  experimentalCentavos Int?
-  profissionalId       String?
-  profissional         Profissional?    @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
-  alunos               Matricula[]
-  entradas             Entrada[]
-  horarios             HorarioTurma[]
-  presencas            Presenca[]
-  observacoesAulas     ObservacaoAula[]
-  reposicoes           Reposicao[]
-  foto                 FotoTurma?
-  criadoEm             DateTime         @default(now())
-  atualizadoEm         DateTime         @updatedAt
+  experimentalCentavos  Int?
+  profissionalId        String?
+  profissional          Profissional?    @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
+  alunos                Matricula[]
+  entradas              Entrada[]
+  horarios              HorarioTurma[]
+  presencas             Presenca[]
+  observacoesAulas      ObservacaoAula[]
+  reposicoes            Reposicao[]
+  foto                  FotoTurma?
+  criadoEm              DateTime         @default(now())
+  atualizadoEm          DateTime         @updatedAt
+
+  @@index([categoria])
 }
 
 // Foto de apresentação da modalidade (tela inicial do aluno). Fica em tabela

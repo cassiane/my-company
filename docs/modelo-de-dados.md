@@ -5,7 +5,7 @@
 | Cadastro | O que guarda |
 |---|---|
 | **Aluno** | nome, data de nascimento, responsável, telefone, e-mail, observações, ativo, valor padrão da mensalidade |
-| **Turma** | nome, descrição, dias/horário, ativa, profissional responsável (opcional) |
+| **Turma** | nome, categoria (o aluno repõe entre turmas da mesma categoria), descrição, dias/horário, ativa, profissional responsável (opcional) |
 | **Matrícula** | liga aluno ↔ turma (um aluno pode estar em várias turmas) |
 | **Profissional** | nome, função, CPF, telefone, e-mail, ativo |
 | **Entrada** (mensalidade) | aluno, turma (opcional), mês de referência, data do pagamento, valor, forma de pagamento, observações |
@@ -13,6 +13,11 @@
 | **Usuário** | quem faz login no sistema (usado no passo 2) |
 
 Valores em dinheiro ficam em **centavos** (R$ 150,00 = 15000) para não perder centavos em contas.
+
+## Mensalidade
+
+- Cada turma tem um valor só ou valores por aulas na semana (1x, 2x, 3x ou mais), contadas pelos horários da matrícula. Turmas da mesma categoria contam juntas e dividem o valor (Kangoo 2x = R$ 220; uma aula com cada professora = R$ 110 em cada turma).
+- Com 3 aulas ou mais na semana, em turmas de categorias diferentes, há 10% de desconto sobre a soma. Ele já entra no valor de cada mensalidade, antes do rateio.
 
 ## Relatório
 

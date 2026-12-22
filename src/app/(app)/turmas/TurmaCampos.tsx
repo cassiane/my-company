@@ -12,17 +12,21 @@ import { cabeNoCadastro, frequenciaDe, horariosVigentes, type HorarioAgenda } fr
 import { resumoHorarios } from "@/lib/modalidades";
 import { CampoFoto } from "@/components/CampoFoto";
 import { LinkTexto } from "@/components/ui";
+import { CampoCategoria } from "./CampoCategoria";
 import { CampoDiasHora } from "./CampoDiasHora";
 
 export function TurmaCampos({
   turma,
   profissionais,
+  categorias,
   mostrarValor,
   foto = null,
   horarios = [],
 }: {
   turma?: Turma;
   profissionais: { id: string; nome: string }[];
+  /** Categorias já usadas. */
+  categorias: string[];
   mostrarValor: boolean;
   /** Endereço da foto atual. */
   foto?: string | null;
@@ -35,6 +39,9 @@ export function TurmaCampos({
     <Grid container spacing={2}>
       <Grid size={12}>
         <TextField id="nome" name="nome" label="Nome" required defaultValue={turma?.nome} placeholder="Ex.: Ballet Infantil" />
+      </Grid>
+      <Grid size={12}>
+        <CampoCategoria atual={turma?.categoria ?? ""} categorias={categorias} />
       </Grid>
       <Grid size={12}>
         {cabeNoCadastro(vigentes) ? (
@@ -82,11 +89,27 @@ export function TurmaCampos({
             label="Valor da mensalidade"
             placeholder="150,00"
             defaultValue={centavosParaCampo(turma?.mensalidadeCentavos)}
-            helperText="Já vem preenchido ao lançar uma mensalidade desta modalidade."
+            helperText="Já vem preenchido na renovação. Se o valor muda com as aulas por semana, este é o de 1x."
             slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
           />
         </Grid>
       )}
+      {mostrarValor &&
+        ([
+          ["mensalidade2x", "Mensalidade de 2x na semana", turma?.mensalidade2xCentavos],
+          ["mensalidade3x", "Mensalidade de 3x ou mais", turma?.mensalidade3xCentavos],
+        ] as const).map(([nome, rotulo, valor]) => (
+          <Grid key={nome} size={{ xs: 12, sm: 6 }}>
+            <TextField
+              id={nome}
+              name={nome}
+              label={rotulo}
+              defaultValue={centavosParaCampo(valor)}
+              helperText="Opcional. Conta os horários da matrícula, somando as modalidades da mesma categoria."
+              slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
+            />
+          </Grid>
+        ))}
       {mostrarValor && (
         <Grid size={{ xs: 12, sm: 6 }}>
           <TextField

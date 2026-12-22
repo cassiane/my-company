@@ -12,7 +12,7 @@ const paraDia = (d: Date) => d.toISOString().slice(0, 10);
 const DIAS_EXPERIMENTAL = 60;
 
 const comInstrutores = { include: { instrutores: { select: { nome: true }, orderBy: { nome: "asc" } } } } as const satisfies Prisma.HorarioTurmaFindManyArgs;
-const turmaDaAula = { select: { id: true, nome: true, profissional: { select: { nome: true } }, horarios: comInstrutores } } as const;
+const turmaDaAula = { select: { id: true, nome: true, categoria: true, profissional: { select: { nome: true } }, horarios: comInstrutores } } as const;
 
 export function agoraSP(): Momento {
   return { dia: hojeSP(), hora: horaSP() };
@@ -28,7 +28,7 @@ export interface AulaDoAluno extends Momento {
   /** Entrou só nesta aula (avulso, experimental ou reposição). */
   avulsa: boolean;
   experimental: boolean;
-  /** Há outro horário desta modalidade, fora os que ele frequenta, para repor. */
+  /** Há outro horário desta modalidade ou da categoria dela, fora os que ele frequenta, para repor. */
   podeRemarcar: boolean;
   /** Preenchido quando esta aula repõe outra. */
   reposicaoId: string | null;
@@ -51,6 +51,11 @@ export async function carregarAulas(alunos: { id: string; nome: string }[], de: 
       include: { destino: { include: { turma: { select: { nome: true } } } } },
     }),
   ]);
+  // Aulas das outras modalidades da mesma categoria também servem para repor.
+  const categorias = [...new Set(matriculas.flatMap((m) => m.turma.categoria ?? []))];
+  const daCategoria = categorias.length
+    ? await db.turma.findMany({ where: { categoria: { in: categorias }, ativa: true }, select: { id: true, categoria: true, horarios: { select: { id: true, dataFim: true } } } })
+    : [];
   const chave = (alunoId: string, turmaId: string, dia: string, hora: string) => `${alunoId}|${chaveAula(turmaId, dia, hora)}`;
   const registros = new Map(presencas.map((p) => [chave(p.alunoId, p.turmaId, paraDia(p.data), p.hora), p]));
   const avisos = new Map(reposicoes.map((r) => [chave(r.alunoId, r.turmaId, paraDia(r.data), r.hora), r]));
@@ -83,7 +88,11 @@ export async function carregarAulas(alunos: { id: string; nome: string }[], de: 
     });
   }
   for (const m of matriculas) {
-    const temOutroHorario = m.turma.horarios.some((h) => !frequentaHorario(m.horarios, h.id) && (!h.dataFim || paraDia(h.dataFim) >= de));
+    const turmas = m.turma.categoria ? daCategoria.filter((t) => t.categoria === m.turma.categoria) : [m.turma];
+    const temOutroHorario = turmas.some((t) => {
+      const matricula = matriculas.find((x) => x.alunoId === m.alunoId && x.turmaId === t.id);
+      return t.horarios.some((h) => !(matricula && frequentaHorario(matricula.horarios, h.id)) && (!h.dataFim || paraDia(h.dataFim) >= de));
+    });
     for (const dia of diasEntre(de, ate)) {
       if (dia < paraDia(m.dataInicio)) continue;
       for (const h of aulasDoDia(m.turma.horarios, dia)) if (frequentaHorario(m.horarios, h.id)) incluir(m.alunoId, m.turma, dia, h.horaInicio, temOutroHorario);
@@ -110,14 +119,14 @@ export interface OpcaoReposicao extends Momento {
 }
 
 /**
- * Aulas em que o aluno pode repor: mesma modalidade e mesmo mês da aula perdida,
+ * Aulas em que o aluno pode repor: mesma modalidade ou categoria e mesmo mês da aula perdida,
  * ainda não começadas, com vaga e fora dos horários que ele já frequenta.
  * `so` limita a uma aula (conferência na hora de gravar).
  */
 export async function opcoesReposicao(
   alunoId: string,
   origem: Momento & { turmaId: string },
-  so?: Momento,
+  so?: Momento & { turmaId: string },
   banco: Prisma.TransactionClient = db,
 ): Promise<OpcaoReposicao[]> {
   const agora = agoraSP();
@@ -125,8 +134,9 @@ export async function opcoesReposicao(
   const de = so?.dia ?? (agora.dia > inicioDoMes ? agora.dia : inicioDoMes);
   const ate = so?.dia ?? fimDoMes(origem.dia);
   if (de > ate) return [];
+  const { categoria } = await banco.turma.findUniqueOrThrow({ where: { id: origem.turmaId }, select: { categoria: true } });
   const turmas = await banco.turma.findMany({
-    where: { id: origem.turmaId, ativa: true, horarios: { some: {} } },
+    where: { AND: [categoria ? { categoria } : { id: origem.turmaId }, so ? { id: so.turmaId } : {}], ativa: true, horarios: { some: {} } },
     select: { ...turmaDaAula.select, capacidade: true, alunos: { where: { alunoId, situacao: "ATIVA" }, select: { horarios: { select: { horarioId: true } } } } },
   });
   const ids = turmas.map((t) => t.id);

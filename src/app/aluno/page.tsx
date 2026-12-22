@@ -18,7 +18,7 @@ import { db } from "@/lib/db";
 import { enderecoFoto } from "@/lib/fotoTurma";
 import { horariosVigentes } from "@/lib/horariosModalidade";
 import { horariosDaModalidade, professoresDaModalidade, valorExperimental } from "@/lib/modalidades";
-import { formatarReais } from "@/lib/rateio";
+import { camposPreco, resumoPrecos } from "@/lib/mensalidade";
 import { exigirAluno } from "@/lib/sessao";
 import { SeloBeta } from "@/components/SeloBeta";
 import { BotaoLink, Cabecalho, Vazio } from "@/components/ui";
@@ -50,7 +50,8 @@ export default async function InicioAlunoPage({ searchParams }: { searchParams: 
       nome: true,
       descricao: true,
       diasHorario: true,
-      mensalidadeCentavos: true,
+      categoria: true,
+      ...camposPreco,
       experimentalCentavos: true,
       profissional: { select: { nome: true } },
       horarios: { include: { instrutores: { select: { nome: true }, orderBy: { nome: "asc" } } } },
@@ -109,7 +110,7 @@ export default async function InicioAlunoPage({ searchParams }: { searchParams: 
                     <Typography variant="h6" component="h2" sx={{ overflowWrap: "anywhere" }}>{t.nome}</Typography>
                     {professores && <Detalhe icone={<PersonOutlined fontSize="small" />}>{professores}</Detalhe>}
                     {linhas.map((l) => <Detalhe key={l} icone={<ScheduleOutlined fontSize="small" />}>{l}</Detalhe>)}
-                    {t.mensalidadeCentavos != null && <Detalhe icone={<PaymentsOutlined fontSize="small" />}>{formatarReais(t.mensalidadeCentavos)} por mês</Detalhe>}
+                    {resumoPrecos(t).map((l) => <Detalhe key={l} icone={<PaymentsOutlined fontSize="small" />}>{l}</Detalhe>)}
                     {t.descricao && <Typography variant="body2" sx={{ mt: 1, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{t.descricao}</Typography>}
                   </CardContent>
                   {podeExperimentar && (

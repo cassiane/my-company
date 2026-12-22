@@ -1,10 +1,17 @@
 /** Apresentação das modalidades na tela inicial do aluno (sem banco de dados). */
+import { normalizar } from "./areaAluno";
 import { frequenciaDe } from "./horariosModalidade";
 import { formatarReais } from "./rateio";
 
 const PLURAIS = ["Domingos", "Segundas", "Terças", "Quartas", "Quintas", "Sextas", "Sábados"];
 
 const SUFIXOS = { SEMANAL: "", QUINZENAL: " (quinzenal)", MENSAL: " (mensal)" };
+
+/** Usa a grafia de uma categoria que já existe, para "kangoo" e "Kangoo" não virarem duas. */
+export function categoriaExistente(digitada: string, existentes: string[]): string | null {
+  const nova = digitada.replace(/\s+/g, " ").trim();
+  return existentes.find((c) => normalizar(c) === normalizar(nova)) ?? (nova || null);
+}
 
 interface HorarioResumo {
   diaSemana: number;

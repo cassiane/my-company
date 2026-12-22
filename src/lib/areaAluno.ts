@@ -49,7 +49,8 @@ export function diasEntre(de: string, ate: string): string[] {
   return dias;
 }
 
-function normalizar(nome: string) {
+/** Ignora maiúsculas, acentos e espaços a mais. */
+export function normalizar(nome: string) {
   return nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 const digitos = (t: string | null) => (t ?? "").replace(/\D/g, "").slice(-8);
