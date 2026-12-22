@@ -43,20 +43,20 @@ BEGIN
 
   IF modal IS NULL THEN
     modal := 'modalidade_kangoo';
-    INSERT INTO "Turma" ("id", "nome", "mensalidadeCentavos", "profissionalId", "atualizadoEm") VALUES (modal, 'Kangoo', NULL, caroline, now());
+    INSERT INTO "Turma" ("id", "nome", "mensalidadeCentavos", "profissionalId", "atualizadoEm") VALUES (modal, 'Kangoo', 14500, caroline, now());
   ELSE
-    UPDATE "Turma" SET "profissionalId" = COALESCE(caroline, "profissionalId"), "mensalidadeCentavos" = COALESCE("mensalidadeCentavos", NULL), "atualizadoEm" = now()
+    UPDATE "Turma" SET "profissionalId" = COALESCE(caroline, "profissionalId"), "mensalidadeCentavos" = COALESCE("mensalidadeCentavos", 14500), "atualizadoEm" = now()
       WHERE "id" = modal;
   END IF;
 
   FOR aula IN SELECT * FROM (VALUES
-    (1, '07:30', NULL),
-    (4, '07:30', NULL),
-    (1, '10:15', NULL),
-    (3, '10:15', NULL),
-    (1, '18:35', NULL),
-    (3, '18:00', NULL),
-    (5, '19:00', NULL)
+    (1, '07:30', '08:15'),
+    (4, '07:30', '08:15'),
+    (1, '10:15', '11:00'),
+    (3, '10:15', '11:00'),
+    (1, '18:35', '19:20'),
+    (3, '18:00', '18:45'),
+    (5, '19:00', '19:45')
   ) AS v(dia, inicio, fim) LOOP
     horario := NULL;
     SELECT "id" INTO horario FROM "HorarioTurma"
