@@ -33,6 +33,11 @@ export function hojeSP(agora: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(agora);
 }
 
+/** O aluno vai a este horário? Sem horários escolhidos na matrícula, vai a todos os da modalidade. */
+export function frequentaHorario(escolhidos: { horarioId: string }[], horarioId: string): boolean {
+  return escolhidos.length === 0 || escolhidos.some((h) => h.horarioId === horarioId);
+}
+
 type MatriculaBasica = { turmaId: string; situacao: SituacaoMatricula; dataInicio: Date };
 
 /**

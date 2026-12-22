@@ -127,7 +127,7 @@ export default async function AgendaPage({
       return {
         ...h,
         dia: d,
-        inscritos: ocupados(h.turmaId, d, h.horaInicio),
+        inscritos: ocupados(h.turmaId, d, h.horaInicio, h.id),
         presentes: c.presentes,
         vagasAula: h.vagas ?? h.turma.capacidade,
         professores: h.instrutores.length ? h.instrutores.map((i) => i.nome).join(" · ") : (h.turma.profissional?.nome ?? null),

@@ -108,8 +108,22 @@ model Matricula {
   dataInicio DateTime          @default(now()) @db.Date
   situacao   SituacaoMatricula @default(ATIVA)
 
+  // Horários da modalidade que o aluno frequenta. Vazio = todos.
+  horarios MatriculaHorario[]
+
   @@id([alunoId, turmaId])
   @@index([situacao])
+}
+
+model MatriculaHorario {
+  alunoId   String
+  turmaId   String
+  horarioId String
+  matricula Matricula    @relation(fields: [alunoId, turmaId], references: [alunoId, turmaId], onDelete: Cascade)
+  horario   HorarioTurma @relation(fields: [horarioId], references: [id], onDelete: Cascade)
+
+  @@id([alunoId, turmaId, horarioId])
+  @@index([horarioId])
 }
 
 // Renovação mensal da matrícula de um aluno: um pagamento (com comprovante)
@@ -272,20 +286,21 @@ model ChaveAssistente {
 
 // Horário semanal de uma turma (ex.: toda quarta às 15:00).
 model HorarioTurma {
-  id                 String         @id @default(cuid())
+  id                 String             @id @default(cuid())
   turmaId            String
-  turma              Turma          @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  turma              Turma              @relation(fields: [turmaId], references: [id], onDelete: Cascade)
   diaSemana          Int // 0 = domingo ... 6 = sábado
   horaInicio         String // "HH:MM"
   horaFim            String? // "HH:MM"
   // Cadastro pelo assistente "Nova aula" (todos opcionais; sem eles vale o da turma).
-  quinzenal          Boolean        @default(false) // true = semana sim, semana não, contando da dataInicio
-  dataInicio         DateTime?      @db.Date // vigência: a partir de
-  dataFim            DateTime?      @db.Date // vigência: até (vazio = sem fim)
+  quinzenal          Boolean            @default(false) // true = semana sim, semana não, contando da dataInicio
+  dataInicio         DateTime?          @db.Date // vigência: a partir de
+  dataFim            DateTime?          @db.Date // vigência: até (vazio = sem fim)
   vagas              Int? // vagas desta aula (vazio = vagas da turma)
   vagasExperimentais Int? // das vagas, quantas podem ser de aula experimental
-  instrutores        Profissional[] @relation("InstrutoresHorario") // vazio = professor da turma
-  criadoEm           DateTime       @default(now())
+  instrutores        Profissional[]     @relation("InstrutoresHorario") // vazio = professor da turma
+  matriculas         MatriculaHorario[]
+  criadoEm           DateTime           @default(now())
 
   @@index([diaSemana])
   @@index([turmaId])

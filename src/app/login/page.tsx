@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function LoginPage() {
   const semUsuarios = (await db.usuario.count()) === 0;
   return (
-    <TelaLogin titulo="Cadastro de Alunos">
+    <TelaLogin>
       {semUsuarios ? (
         <>
           <Typography sx={{ mb: 2 }}>Ainda não há ninguém cadastrado.</Typography>
