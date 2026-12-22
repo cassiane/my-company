@@ -43,6 +43,7 @@ model Usuario {
   telefone           String?
   dataNascimento     DateTime?          @db.Date
   alunos             Aluno[]
+  recuperacao        RecuperacaoSenha?
 }
 
 model Aluno {
@@ -426,4 +427,16 @@ model ComprovanteAluno {
 
   @@index([status])
   @@index([alunoId, competencia])
+}
+
+// "Esqueci minha senha": no máximo um pedido por usuário. Sem link gerado
+// (tokenHash vazio) = aguardando a equipe. Apagado quando a senha é trocada.
+model RecuperacaoSenha {
+  usuarioId String    @id
+  usuario   Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tokenHash String?   @unique // resumo SHA-256 do link; o link em si não é guardado
+  expiraEm  DateTime?
+  // A própria pessoa pediu (false = a equipe gerou o link por conta própria).
+  pedido    Boolean   @default(true)
+  criadoEm  DateTime  @default(now())
 }
