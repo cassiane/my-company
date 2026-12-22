@@ -164,7 +164,7 @@ async function Valores({ profissionalId, mes }: { profissionalId: string; mes: s
     }),
     db.matricula.findMany({
       where: { turmaId, situacao: "ATIVA", aluno: { ativo: true }, turma: { ativa: true } },
-      // As outras modalidades do aluno contam juntas quando são da mesma categoria.
+      // As outras modalidades do aluno entram na conta da categoria e do desconto.
       select: { ...matriculaComPreco, aluno: { select: { turmas: { where: { situacao: "ATIVA", turma: { ativa: true } }, select: matriculaComPreco } } } },
     }),
     db.relatorioEnviado.findMany({

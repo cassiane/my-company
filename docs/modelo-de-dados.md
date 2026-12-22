@@ -14,6 +14,11 @@
 
 Valores em dinheiro ficam em **centavos** (R$ 150,00 = 15000) para não perder centavos em contas.
 
+## Mensalidade
+
+- Cada turma tem um valor só ou valores por aulas na semana (1x, 2x, 3x ou mais), contadas pelos horários da matrícula. Turmas da mesma categoria contam juntas e dividem o valor (Kangoo 2x = R$ 220; uma aula com cada professora = R$ 110 em cada turma).
+- Com 3 aulas ou mais na semana, em turmas de categorias diferentes, há 10% de desconto sobre a soma. Ele já entra no valor de cada mensalidade, antes do rateio.
+
 ## Relatório
 
 1. Você escolhe o **período** em meses (mês inicial e final, inclusive). Ex.: dez/2026 a dez/2026.

@@ -4,9 +4,14 @@
  * Decisão da Cassine (22/12/2026): contam juntas as aulas das modalidades da mesma
  * categoria, e o valor é dividido entre elas. Ex.: Kangoo 2x custa R$ 220; uma aula com
  * cada professora = R$ 110 em cada modalidade.
+ * Com 3 aulas por semana ou mais, em modalidades diferentes, há 10% de desconto sobre a soma,
+ * repartido entre as mensalidades antes do rateio.
  */
 import { horariosVigentes } from "./horariosModalidade";
 import { formatarReais } from "./rateio";
+
+export const DESCONTO_PERCENTUAL = 10;
+export const AULAS_PARA_DESCONTO = 3;
 
 export interface Precos {
   /** Valor único ou, se houver os de baixo, o de 1x na semana. */
@@ -62,20 +67,22 @@ export interface Mensalidade {
   vezes: number | null;
   /** Valor cheio, antes de dividir entre as modalidades da categoria. */
   cheioCentavos: number | null;
+  /** Aulas por semana que deram o desconto (null = sem desconto). */
+  aulasDesconto: number | null;
+  /** Quanto o desconto tirou de `valorCentavos`. */
+  descontoCentavos: number;
 }
 
 const precoDe = (p: Precos, vezes: number) => (vezes === 1 ? p.mensalidadeCentavos : vezes === 2 ? p.mensalidade2xCentavos : p.mensalidade3xCentavos);
 
-/**
- * Mensalidade do aluno em `item`, sabendo as outras modalidades que ele faz (`todas` pode
- * incluir o próprio item).
- */
-export function mensalidadeDoAluno(item: ItemMensalidade, todas: ItemMensalidade[]): Mensalidade {
+type SemDesconto = Omit<Mensalidade, "aulasDesconto" | "descontoCentavos">;
+
+/** Modalidades da mesma categoria formam um grupo; sem categoria, cada uma é o seu. */
+const grupoDe = (i: ItemMensalidade) => (i.categoria === null ? `turma|${i.turmaId}` : `categoria|${i.categoria}`);
+
+function semDesconto(item: ItemMensalidade, todas: ItemMensalidade[]): SemDesconto {
   if (!cobraPorVezes(item)) return { valorCentavos: item.mensalidadeCentavos, vezes: null, cheioCentavos: item.mensalidadeCentavos };
-  const juntas = [
-    item,
-    ...todas.filter((o) => o.turmaId !== item.turmaId && item.categoria !== null && o.categoria === item.categoria && cobraPorVezes(o)),
-  ].sort((a, b) => a.turmaId.localeCompare(b.turmaId));
+  const juntas = todas.filter((o) => grupoDe(o) === grupoDe(item) && cobraPorVezes(o));
   if (juntas.some((o) => o.vezes === null)) return { valorCentavos: null, vezes: null, cheioCentavos: null };
   const vezes = juntas.reduce((s, o) => s + o.vezes!, 0);
   const cheio = precoDe(item, vezes);
@@ -84,6 +91,32 @@ export function mensalidadeDoAluno(item: ItemMensalidade, todas: ItemMensalidade
   const antes = juntas.slice(0, juntas.indexOf(item)).reduce((s, o) => s + o.vezes!, 0);
   const ate = (v: number) => Math.round((cheio * v) / vezes);
   return { valorCentavos: ate(antes + item.vezes!) - ate(antes), vezes, cheioCentavos: cheio };
+}
+
+/**
+ * Aulas por semana que contam para o desconto, ou null se não chega lá. Modalidade sem
+ * horários marcados conta uma. Só vale com mensalidades de grupos diferentes: quem faz uma
+ * só já paga o valor dela.
+ */
+function aulasComDesconto(todas: ItemMensalidade[]): number | null {
+  const aulas = todas.reduce((s, o) => s + (o.vezes ?? 1), 0);
+  return aulas >= AULAS_PARA_DESCONTO && new Set(todas.map(grupoDe)).size > 1 ? aulas : null;
+}
+
+/**
+ * Mensalidade do aluno em `item`, sabendo as outras modalidades que ele faz (`outras` pode
+ * incluir o próprio item).
+ */
+export function mensalidadeDoAluno(item: ItemMensalidade, outras: ItemMensalidade[]): Mensalidade {
+  const todas = [item, ...outras.filter((o) => o.turmaId !== item.turmaId)].sort((a, b) => a.turmaId.localeCompare(b.turmaId));
+  const base = semDesconto(item, todas);
+  const aulasDesconto = aulasComDesconto(todas);
+  if (aulasDesconto === null || base.valorCentavos === null) return { ...base, aulasDesconto: null, descontoCentavos: 0 };
+  // O desconto é da soma; também por acumulados, para as partes fecharem com ele.
+  const antes = todas.slice(0, todas.indexOf(item)).reduce((s, o) => s + (semDesconto(o, todas).valorCentavos ?? 0), 0);
+  const ate = (v: number) => Math.round((v * DESCONTO_PERCENTUAL) / 100);
+  const descontoCentavos = ate(antes + base.valorCentavos) - ate(antes);
+  return { ...base, valorCentavos: base.valorCentavos - descontoCentavos, aulasDesconto, descontoCentavos };
 }
 
 /** Linhas para mostrar os preços: "R$ 110,00 por mês" ou uma por quantidade de aulas. */

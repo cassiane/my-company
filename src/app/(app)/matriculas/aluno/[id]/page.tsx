@@ -11,7 +11,7 @@ import Autorenew from "@mui/icons-material/Autorenew";
 import { db } from "@/lib/db";
 import { formatarData, formatarMes, mesAtual } from "@/lib/datas";
 import { DIAS_CURTOS } from "@/lib/agenda";
-import { camposPreco, cobraPorVezes, itemMensalidade, mensalidadeDoAluno } from "@/lib/mensalidade";
+import { DESCONTO_PERCENTUAL, camposPreco, cobraPorVezes, itemMensalidade, mensalidadeDoAluno } from "@/lib/mensalidade";
 import { frequentaHorario, hojeSP } from "@/lib/matriculas";
 import { nomeFormaPagamento } from "@/lib/pagamento";
 import { pausarNaoRenovadas } from "@/lib/pausaMatriculas";
@@ -28,15 +28,19 @@ const textoHorario = (h: { diaSemana: number; horaInicio: string }) => `${DIAS_C
 
 type Matricula = Parameters<typeof itemMensalidade>[0] & { situacao: Situacao; turma: { nome: string } };
 
-/** Valor da matrícula, contando junto as outras ativas da mesma categoria. */
+/** Valor da matrícula, contando junto as outras matrículas ativas. */
 function textoMensalidade(m: Matricula, todas: Matricula[]) {
   const item = itemMensalidade(m, hojeSP());
-  const { valorCentavos, vezes, cheioCentavos } = mensalidadeDoAluno(item, todas.filter((x) => x.situacao === "ATIVA").map((x) => itemMensalidade(x, hojeSP())));
+  const { valorCentavos, vezes, cheioCentavos, aulasDesconto, descontoCentavos } = mensalidadeDoAluno(item, todas.filter((x) => x.situacao === "ATIVA").map((x) => itemMensalidade(x, hojeSP())));
   const onde = m.turma.categoria ?? m.turma.nome;
   const naSemana = vezes ? `${vezes}x na semana em ${onde}` : "";
   if (valorCentavos !== null) {
-    const parte = valorCentavos !== cheioCentavos ? `parte de ${formatarReais(cheioCentavos!)}, ` : "";
-    return ` · mensalidade ${formatarReais(valorCentavos)}${naSemana && ` (${parte}${naSemana})`}`;
+    const detalhes = [
+      valorCentavos + descontoCentavos !== cheioCentavos && `parte de ${formatarReais(cheioCentavos!)}`,
+      naSemana,
+      aulasDesconto && `já com ${DESCONTO_PERCENTUAL}% de desconto por ${aulasDesconto} aulas na semana`,
+    ].filter(Boolean);
+    return ` · mensalidade ${formatarReais(valorCentavos)}${detalhes.length ? ` (${detalhes.join(", ")})` : ""}`;
   }
   if (!cobraPorVezes(m.turma)) return "";
   return vezes ? ` · mensalidade sem valor cadastrado (${naSemana})` : ` · mensalidade a definir: marque os horários do aluno em ${onde}`;
