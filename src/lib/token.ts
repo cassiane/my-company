@@ -42,7 +42,7 @@ export async function lerSessao(token: string | undefined): Promise<DadosSessao 
 }
 
 // Suporte (abrir pedidos e conversar) é da equipe; o quadro é só da administração.
-// Professores: só a agenda (aulas, chamada, aluno experimental, compromissos) e os relatórios enviados a eles.
+// Professores: a página inicial (hoje e valores dele), a agenda (aulas, chamada, aluno experimental, compromissos) e os relatórios enviados a eles.
 const AREAS_PROFESSOR = ["/agenda", "/relatorios"];
 const SO_EQUIPE = ["/agenda/horarios"];
 const AREAS_FINANCEIRO = ["/agenda", "/relatorios", "/suporte", "/alunos", "/turmas", "/matriculas", "/profissionais", "/entradas", "/saidas", "/relatorio"];
@@ -55,15 +55,14 @@ function dentroDe(caminho: string, areas: string[]) {
  * Quem acessa o quê:
  * - ADMIN: tudo, inclusive a tela de acessos (usuários e papéis).
  * - FINANCEIRO: agenda, alunos, modalidades (turmas), matrículas, profissionais, entradas, saídas e relatório.
- * - PROFESSOR: só a agenda (chamada e aluno experimental), sem editar horários nem modalidades.
+ * - PROFESSOR: a página inicial dele e a agenda (chamada e aluno experimental), sem editar horários nem modalidades.
  * - Suporte: ADMIN e FINANCEIRO (os próprios pedidos). O quadro de pedidos é só do ADMIN.
  * - ALUNO: só a área do aluno (/aluno).
- * O professor não tem tela inicial: entra direto na agenda.
  */
 export function podeAcessar(papel: Papel, caminho: string): boolean {
   if (papel === "ADMIN") return true;
   if (papel === "ALUNO") return dentroDe(caminho, ["/aluno"]);
-  if (caminho === "/") return papel === "FINANCEIRO";
+  if (caminho === "/") return true;
   if (dentroDe(caminho, ["/suporte/quadro"])) return false;
   if (papel === "FINANCEIRO") return dentroDe(caminho, AREAS_FINANCEIRO);
   return dentroDe(caminho, AREAS_PROFESSOR) && !dentroDe(caminho, SO_EQUIPE);
@@ -71,8 +70,7 @@ export function podeAcessar(papel: Papel, caminho: string): boolean {
 
 /** Primeira tela depois do login (e para onde volta quem abre uma área proibida). */
 export function paginaInicial(papel: Papel): string {
-  if (papel === "ALUNO") return "/aluno";
-  return papel === "PROFESSOR" ? "/agenda" : "/";
+  return papel === "ALUNO" ? "/aluno" : "/";
 }
 
 /** Pode ver e lançar valores (mensalidades, despesas, rateio). */

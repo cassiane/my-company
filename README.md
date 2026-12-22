@@ -21,7 +21,7 @@ App web para cadastrar alunos, modalidades, profissionais, entradas (mensalidade
 |---|---|
 | Administração | Tudo, inclusive a tela **Acessos** (criar logins e definir papéis) |
 | Financeiro | Alunos, modalidades, profissionais, entradas, saídas e relatório |
-| Professor | Só a agenda (chamada) e os relatórios enviados a ele |
+| Professor | Página inicial (aulas de hoje e os valores das modalidades dele), agenda (chamada das próprias aulas) e os relatórios enviados a ele |
 | Aluno | Só a área do aluno (`/aluno`): próprias aulas, check-in, remarcação no mesmo mês e comprovantes. Registra-se em `/registro` e a equipe libera em Alunos > Acessos de alunos |
 
 No primeiro uso, a tela de login oferece **Criar o primeiro acesso**, que vira a administração.

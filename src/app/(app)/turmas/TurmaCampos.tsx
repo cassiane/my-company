@@ -6,15 +6,19 @@ import InputAdornment from "@mui/material/InputAdornment";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import { centavosParaCampo } from "@/lib/dinheiro";
+import { CampoFoto } from "@/components/CampoFoto";
 
 export function TurmaCampos({
   turma,
   profissionais,
   mostrarValor,
+  foto = null,
 }: {
   turma?: Turma;
   profissionais: { id: string; nome: string }[];
   mostrarValor: boolean;
+  /** Endereço da foto atual. */
+  foto?: string | null;
 }) {
   return (
     <Grid container spacing={2}>
@@ -57,6 +61,9 @@ export function TurmaCampos({
       )}
       <Grid size={12}>
         <TextField id="descricao" name="descricao" label="Descrição" multiline minRows={2} defaultValue={turma?.descricao ?? ""} />
+      </Grid>
+      <Grid size={12}>
+        <CampoFoto atual={foto} />
       </Grid>
       <Grid size={12}>
         <FormControlLabel control={<Checkbox name="ativa" defaultChecked={turma?.ativa ?? true} />} label="Ativa" />

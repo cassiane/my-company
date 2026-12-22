@@ -26,7 +26,7 @@ import DoneAll from "@mui/icons-material/DoneAll";
 import PersonAddAlt from "@mui/icons-material/PersonAddAlt";
 import PersonRemoveOutlined from "@mui/icons-material/PersonRemoveOutlined";
 import type { LinhaChamada } from "@/lib/agenda";
-import { adicionarNaAula, marcarPresenca, marcarTodosPresentes, removerAvulso } from "../actions";
+import { adicionarNaAula, marcarPresenca, marcarTodosPresentes, removerAvulso, type TipoInclusao } from "../actions";
 
 function iniciais(nome: string) {
   const partes = nome.trim().split(/\s+/);
@@ -40,6 +40,7 @@ export function Chamada({
   capacidade,
   linhas: linhasIniciais,
   alunos,
+  somenteLeitura,
 }: {
   turmaId: string;
   dia: string;
@@ -47,6 +48,8 @@ export function Chamada({
   capacidade: number | null;
   linhas: LinhaChamada[];
   alunos: { id: string; nome: string }[];
+  /** Aula de outro professor: mostra a lista sem deixar mudar. */
+  somenteLeitura: boolean;
 }) {
   const router = useRouter();
   const [linhas, setLinhas] = useState(linhasIniciais);
@@ -55,7 +58,8 @@ export function Chamada({
   const [escolhido, setEscolhido] = useState<{ id: string; nome: string } | null>(null);
   const [nomeDigitado, setNomeDigitado] = useState("");
   const [telefone, setTelefone] = useState("");
-  const [experimental, setExperimental] = useState(true);
+  const [tipo, setTipo] = useState<TipoInclusao>("experimental");
+  const comValor = tipo !== "avulso";
   const [valor, setValor] = useState("");
   const [erroInclusao, setErroInclusao] = useState<string | null>(null);
   const [incluindo, setIncluindo] = useState(false);
@@ -102,7 +106,7 @@ export function Chamada({
     setNomeDigitado("");
     setTelefone("");
     setValor("");
-    setExperimental(true);
+    setTipo("experimental");
     setErroInclusao(null);
   }
 
@@ -115,7 +119,7 @@ export function Chamada({
         alunoId: escolhido?.id,
         nomeNovo: escolhido ? undefined : nomeDigitado,
         telefone,
-        experimental,
+        tipo,
         valor,
       });
       if (r.erro) {
@@ -148,16 +152,18 @@ export function Chamada({
             {pendente && <Chip size="small" variant="outlined" label="Salvando..." />}
           </Stack>
         </Box>
-        <Button variant="outlined" startIcon={<DoneAll />} onClick={todosPresentes} disabled={esperados.every((l) => l.presente !== null)}>
-          Marcar todos presentes
-        </Button>
+        {!somenteLeitura && (
+          <Button variant="outlined" startIcon={<DoneAll />} onClick={todosPresentes} disabled={esperados.every((l) => l.presente !== null)}>
+            Marcar todos presentes
+          </Button>
+        )}
       </Stack>
 
       {erro && <Alert severity="error" sx={{ mb: 2 }}>{erro}</Alert>}
 
       {linhas.length === 0 ? (
         <Typography color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
-          Esta modalidade ainda não tem alunos matriculados. Use “Adicionar aluno” para incluir alguém nesta aula.
+          Esta modalidade ainda não tem alunos matriculados.{!somenteLeitura && " Use “Adicionar aluno” para incluir alguém nesta aula."}
         </Typography>
       ) : (
         <Stack spacing={1}>
@@ -178,8 +184,8 @@ export function Chamada({
               </Avatar>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ display: "block", textTransform: "uppercase", lineHeight: 1.2 }}>
-                  {l.experimental
-                    ? `Aula experimental${l.valorCentavos ? ` · R$ ${(l.valorCentavos / 100).toFixed(2).replace(".", ",")}` : l.valorCentavos === 0 ? " · gratuita" : ""}`
+                  {l.experimental || l.particular
+                    ? `Aula ${l.particular ? "particular" : "experimental"}${l.valorCentavos ? ` · R$ ${(l.valorCentavos / 100).toFixed(2).replace(".", ",")}` : l.valorCentavos === 0 ? " · gratuita" : ""}`
                     : l.reposicao ? "Reposição (só nesta aula)" : l.avulso ? "Avulso (só nesta aula)" : "Matriculado"}
                 </Typography>
                 <Typography sx={{ fontWeight: 500, overflowWrap: "anywhere" }}>{l.nome}</Typography>
@@ -188,6 +194,7 @@ export function Chamada({
               </Box>
               <ToggleButtonGroup
                 exclusive
+                disabled={somenteLeitura}
                 size="small"
                 value={l.presente === null ? null : l.presente ? "p" : "f"}
                 onChange={(_, v: "p" | "f" | null) => marcar(l.alunoId, v === null ? null : v === "p")}
@@ -213,7 +220,7 @@ export function Chamada({
                   <Box component="span" sx={{ display: { xs: "none", sm: "inline" }, ml: 0.5 }}>Falta</Box>
                 </ToggleButton>
               </ToggleButtonGroup>
-              {l.avulso && (
+              {l.avulso && !somenteLeitura && (
                 <IconButton size="small" onClick={() => remover(l.alunoId)} aria-label={`Tirar ${l.nome} desta aula`} title="Tirar desta aula">
                   <PersonRemoveOutlined fontSize="small" />
                 </IconButton>
@@ -223,16 +230,18 @@ export function Chamada({
         </Stack>
       )}
 
-      <Button
-        fullWidth
-        variant="contained"
-        size="large"
-        startIcon={<PersonAddAlt />}
-        onClick={() => setAdicionando(true)}
-        sx={{ mt: 2, borderRadius: 6 }}
-      >
-        Adicionar aluno
-      </Button>
+      {!somenteLeitura && (
+        <Button
+          fullWidth
+          variant="contained"
+          size="large"
+          startIcon={<PersonAddAlt />}
+          onClick={() => setAdicionando(true)}
+          sx={{ mt: 2, borderRadius: 6 }}
+        >
+          Adicionar aluno
+        </Button>
+      )}
 
       <Dialog open={adicionando} onClose={fecharInclusao} fullWidth maxWidth="sm">
         <DialogTitle>Adicionar aluno nesta aula</DialogTitle>
@@ -243,10 +252,11 @@ export function Chamada({
               fullWidth
               size="small"
               color="primary"
-              value={experimental ? "exp" : "avulso"}
-              onChange={(_, v: "exp" | "avulso" | null) => v && setExperimental(v === "exp")}
+              value={tipo}
+              onChange={(_, v: TipoInclusao | null) => v && setTipo(v)}
             >
-              <ToggleButton value="exp">Aula experimental</ToggleButton>
+              <ToggleButton value="experimental">Experimental</ToggleButton>
+              <ToggleButton value="particular">Particular</ToggleButton>
               <ToggleButton value="avulso">Avulso</ToggleButton>
             </ToggleButtonGroup>
             <Typography variant="body2" color="text.secondary">
@@ -276,9 +286,9 @@ export function Chamada({
             {alunoNovo && (
               <TextField label="Telefone (opcional)" value={telefone} onChange={(e) => setTelefone(e.target.value)} slotProps={{ htmlInput: { inputMode: "tel" } }} />
             )}
-            {experimental && (
+            {comValor && (
               <TextField
-                label="Valor da aula experimental"
+                label={`Valor da aula ${tipo}`}
                 required
                 value={valor}
                 onChange={(e) => setValor(e.target.value)}
@@ -294,7 +304,7 @@ export function Chamada({
           <Button
             variant="contained"
             onClick={adicionar}
-            disabled={incluindo || (!escolhido && !alunoNovo) || (experimental && valor.trim() === "")}
+            disabled={incluindo || (!escolhido && !alunoNovo) || (comValor && valor.trim() === "")}
           >
             {incluindo ? "Salvando..." : "Adicionar"}
           </Button>

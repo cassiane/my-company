@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { reaisParaCentavos } from "@/lib/dinheiro";
 import { marcado, texto, textoOuNulo, type EstadoForm } from "@/lib/form";
+import { validarFoto } from "@/lib/modalidades";
 import { exigirAdmin, exigirFinanceiro } from "@/lib/sessao";
 
 function lerCapacidade(valor: string): number | null {
@@ -38,12 +39,28 @@ function lerTurma(form: FormData, podeValor: boolean) {
   } as const;
 }
 
+/** Foto enviada no formulário (null = nenhuma nova). */
+async function lerFoto(form: FormData) {
+  const foto = form.get("foto");
+  if (!(foto instanceof File) || foto.size === 0) return { foto: null } as const;
+  const erro = validarFoto(foto);
+  if (erro) return { erro } as const;
+  return { foto: { arquivo: new Uint8Array(await foto.arrayBuffer()), tipo: foto.type } } as const;
+}
+
+function atualizarTelas() {
+  revalidatePath("/turmas", "layout");
+  revalidatePath("/aluno", "layout");
+}
+
 export async function criarTurma(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   await exigirFinanceiro();
   const lido = lerTurma(form, true);
   if ("erro" in lido) return { erro: lido.erro };
-  await db.turma.create({ data: lido.dados });
-  revalidatePath("/turmas");
+  const f = await lerFoto(form);
+  if ("erro" in f) return { erro: f.erro };
+  await db.turma.create({ data: { ...lido.dados, ...(f.foto && { foto: { create: f.foto } }) } });
+  atualizarTelas();
   redirect("/turmas");
 }
 
@@ -51,14 +68,20 @@ export async function atualizarTurma(id: string, _: EstadoForm, form: FormData):
   await exigirFinanceiro();
   const lido = lerTurma(form, true);
   if ("erro" in lido) return { erro: lido.erro };
-  await db.turma.update({ where: { id }, data: lido.dados });
-  revalidatePath("/turmas");
+  const f = await lerFoto(form);
+  if ("erro" in f) return { erro: f.erro };
+  await db.$transaction([
+    db.turma.update({ where: { id }, data: lido.dados }),
+    ...(f.foto ? [db.fotoTurma.upsert({ where: { turmaId: id }, create: { turmaId: id, ...f.foto }, update: f.foto })] : []),
+    ...(!f.foto && marcado(form, "removerFoto") ? [db.fotoTurma.deleteMany({ where: { turmaId: id } })] : []),
+  ]);
+  atualizarTelas();
   redirect("/turmas");
 }
 
 export async function excluirTurma(id: string): Promise<EstadoForm> {
   await exigirAdmin();
   await db.turma.delete({ where: { id } });
-  revalidatePath("/turmas");
+  atualizarTelas();
   redirect("/turmas");
 }

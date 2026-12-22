@@ -89,8 +89,19 @@ model Turma {
   presencas           Presenca[]
   observacoesAulas    ObservacaoAula[]
   reposicoes          Reposicao[]
+  foto                FotoTurma?
   criadoEm            DateTime         @default(now())
   atualizadoEm        DateTime         @updatedAt
+}
+
+// Foto de apresentação da modalidade (tela inicial do aluno). Fica em tabela
+// separada para as consultas de Turma não carregarem a imagem.
+model FotoTurma {
+  turmaId      String   @id
+  turma        Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  arquivo      Bytes
+  tipo         String
+  atualizadoEm DateTime @updatedAt
 }
 
 enum SituacaoMatricula {
@@ -177,7 +188,7 @@ enum FormaPagamento {
 }
 
 // Entrada = dinheiro que entrou. Mensalidades vêm das renovações de matrícula
-// (com aluno e modalidade); aulas experimentais vêm da chamada; as demais são
+// (com aluno e modalidade); aulas experimentais e particulares vêm da chamada; as demais são
 // entradas genéricas lançadas à mão (só título, mês, valor e observação).
 model Entrada {
   id             String          @id @default(cuid())
@@ -190,7 +201,7 @@ model Entrada {
   // Renovação de matrícula que gerou esta entrada (se houver).
   renovacaoId    String?
   renovacao      Renovacao?      @relation(fields: [renovacaoId], references: [id], onDelete: Cascade)
-  // Aula experimental que gerou esta entrada (se houver).
+  // Aula experimental ou particular que gerou esta entrada (se houver).
   presenca       Presenca?
   // Mês a que a mensalidade se refere (sempre dia 1). Ex.: 2026-12-01 = dez/2026.
   // O relatório filtra o período por este campo.
@@ -323,6 +334,8 @@ model Presenca {
   // Aula experimental (aluno avulso que veio conhecer). Valor cobrado pela aula;
   // se for maior que zero, vira uma entrada (entradaId) no financeiro.
   experimental    Boolean    @default(false)
+  // Aula particular: também incluída só nesta aula, com valor (gera entrada como a experimental).
+  particular      Boolean    @default(false)
   valorCentavos   Int?
   entradaId       String?    @unique
   entrada         Entrada?   @relation(fields: [entradaId], references: [id], onDelete: SetNull)

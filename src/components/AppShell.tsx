@@ -60,10 +60,11 @@ export function AppShell({
   const caminho = usePathname();
 
   const itens: Item[] = aluno ? [
-    { href: "/aluno", texto: "Minhas aulas", icone: <CalendarMonthOutlined />, novidade: "areaAluno" },
+    { href: "/aluno", texto: "Início", icone: <HomeOutlined />, novidade: "inicioAluno" },
+    { href: "/aluno/aulas", texto: "Minhas aulas", icone: <CalendarMonthOutlined />, novidade: "areaAluno" },
     { href: "/aluno/comprovantes", texto: "Comprovantes", icone: <ReceiptLongOutlined /> },
   ] : [
-    ...(financeiro ? [{ href: "/", texto: "Início", icone: <HomeOutlined /> }] : []),
+    { href: "/", texto: "Início", icone: <HomeOutlined />, ...(!financeiro && { novidade: "inicioProfessor" as const }) },
     { href: "/agenda", texto: "Agenda", icone: <CalendarMonthOutlined />, novidade: "agenda" },
     ...(financeiro
       ? [
@@ -81,7 +82,7 @@ export function AppShell({
     ...(admin ? [{ href: "/usuarios", texto: "Acessos", icone: <ManageAccountsOutlined /> }] : []),
     ...(financeiro ? [{ href: "/suporte", texto: "Suporte", icone: <SupportAgentOutlined />, novidade: "suporte" as const }] : []),
   ];
-  const inicio = aluno ? "/aluno" : financeiro ? "/" : "/agenda";
+  const inicio = aluno ? "/aluno" : "/";
 
   const ativo = (href: string) => (href === "/" || href === "/aluno" ? caminho === href : caminho === href || caminho.startsWith(`${href}/`));
 
