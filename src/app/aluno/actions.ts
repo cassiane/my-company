@@ -93,7 +93,7 @@ export async function escolherReposicao(id: string, dia: string, hora: string): 
   });
   if (erro) return { erro };
   atualizarTelas();
-  redirect("/aluno?ok=reposicao");
+  redirect("/aluno/aulas?ok=reposicao");
 }
 
 /** Desiste de remarcar: volta para a aula original, se ela ainda não começou. */
@@ -107,7 +107,7 @@ export async function desfazerRemarcacao(id: string): Promise<EstadoForm> {
   }
   await db.$transaction([db.presenca.deleteMany({ where: { reposicaoId: id } }), db.reposicao.delete({ where: { id } })]);
   atualizarTelas();
-  redirect("/aluno?ok=desfeita");
+  redirect("/aluno/aulas?ok=desfeita");
 }
 
 /** Comprovantes sem conferência que um aluno pode ter ao mesmo tempo. */

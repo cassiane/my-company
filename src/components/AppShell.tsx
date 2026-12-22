@@ -60,7 +60,8 @@ export function AppShell({
   const caminho = usePathname();
 
   const itens: Item[] = aluno ? [
-    { href: "/aluno", texto: "Minhas aulas", icone: <CalendarMonthOutlined />, novidade: "areaAluno" },
+    { href: "/aluno", texto: "Início", icone: <HomeOutlined />, novidade: "inicioAluno" },
+    { href: "/aluno/aulas", texto: "Minhas aulas", icone: <CalendarMonthOutlined />, novidade: "areaAluno" },
     { href: "/aluno/comprovantes", texto: "Comprovantes", icone: <ReceiptLongOutlined /> },
   ] : [
     { href: "/", texto: "Início", icone: <HomeOutlined />, ...(!financeiro && { novidade: "inicioProfessor" as const }) },

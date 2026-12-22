@@ -10,6 +10,7 @@ export const NOVIDADES = {
   matriculas: { titulo: "Matrículas e renovação mensal", desde: "2026-12-17" },
   relatorios: { titulo: "Relatórios enviados aos professores", desde: "2026-12-17" },
   areaAluno: { titulo: "Área do aluno: check-in, remarcação e comprovantes", desde: "2026-12-22" },
+  inicioAluno: { titulo: "Tela inicial do aluno com as modalidades", desde: "2026-12-22" },
   inicioProfessor: { titulo: "Página inicial do professor e aula particular", desde: "2026-12-22" },
 } as const satisfies Record<string, { titulo: string; desde: string }>;
 

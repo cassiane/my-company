@@ -34,7 +34,7 @@ describe("podeAcessar", () => {
   });
 
   it("aluno só vê a área do aluno, e a equipe não alcança pelo papel", () => {
-    for (const c of ["/aluno", "/aluno/comprovantes", "/aluno/remarcar"]) {
+    for (const c of ["/aluno", "/aluno/aulas", "/aluno/modalidade/1/foto", "/aluno/comprovantes", "/aluno/remarcar"]) {
       expect(podeAcessar("ALUNO", c)).toBe(true);
       expect(podeAcessar("PROFESSOR", c)).toBe(false);
       expect(podeAcessar("FINANCEIRO", c)).toBe(false);

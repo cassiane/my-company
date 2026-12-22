@@ -4,6 +4,7 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { db } from "@/lib/db";
+import { enderecoFoto } from "@/lib/fotoTurma";
 import { nomeSituacao } from "@/lib/matriculas";
 import { exigirFinanceiro } from "@/lib/sessao";
 import { Formulario } from "@/components/Formulario";
@@ -18,6 +19,7 @@ export default async function EditarTurmaPage({ params }: { params: Promise<{ id
   const turma = await db.turma.findUnique({
     where: { id },
     include: {
+      foto: { select: { atualizadoEm: true } },
       alunos: {
         where: { situacao: { not: "CANCELADA" } },
         include: { aluno: { select: { id: true, nome: true } } },
@@ -41,7 +43,7 @@ export default async function EditarTurmaPage({ params }: { params: Promise<{ id
       </Cabecalho>
       <Cartao>
         <Formulario acao={atualizarTurma.bind(null, id)}>
-          <TurmaCampos turma={turma} profissionais={profissionais} mostrarValor />
+          <TurmaCampos turma={turma} profissionais={profissionais} mostrarValor foto={enderecoFoto(`/turmas/${id}/foto`, turma.foto)} />
         </Formulario>
       </Cartao>
       <Paper sx={{ p: { xs: 2, sm: 3 }, mt: 2, maxWidth: 720 }}>

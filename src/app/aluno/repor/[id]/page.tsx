@@ -44,7 +44,7 @@ export default async function ReporPage({ params }: { params: Promise<{ id: stri
           </Typography>
         )}
         <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1, mt: 2 }}>
-          <BotaoLink href="/aluno" variant="outlined">{destino || encerrada ? "Voltar" : "Escolher depois"}</BotaoLink>
+          <BotaoLink href="/aluno/aulas" variant="outlined">{destino || encerrada ? "Voltar" : "Escolher depois"}</BotaoLink>
           {!encerrada && !jaComecou(origem, agora) && (
             <BotaoAcao acao={desfazerRemarcacao.bind(null, id)} color="inherit">Quero ir à aula original</BotaoAcao>
           )}

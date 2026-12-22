@@ -89,8 +89,19 @@ model Turma {
   presencas           Presenca[]
   observacoesAulas    ObservacaoAula[]
   reposicoes          Reposicao[]
+  foto                FotoTurma?
   criadoEm            DateTime         @default(now())
   atualizadoEm        DateTime         @updatedAt
+}
+
+// Foto de apresentação da modalidade (tela inicial do aluno). Fica em tabela
+// separada para as consultas de Turma não carregarem a imagem.
+model FotoTurma {
+  turmaId      String   @id
+  turma        Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  arquivo      Bytes
+  tipo         String
+  atualizadoEm DateTime @updatedAt
 }
 
 enum SituacaoMatricula {
