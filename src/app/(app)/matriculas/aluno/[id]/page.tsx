@@ -78,7 +78,7 @@ export default async function MatriculasDoAlunoPage({ params }: { params: Promis
                   </Typography>
                   {m.turma.horarios.length > 1 && (
                     <Typography variant="body2" color="text.secondary">
-                      Horários: {m.horarios.length === 0 ? "todos" : m.turma.horarios.filter((h) => frequentaHorario(m.horarios, h.id)).map(textoHorario).join(", ")}
+                      Horários: {m.horarios.length === 0 ? "todos (marque os do aluno para liberar a remarcação)" : m.turma.horarios.filter((h) => frequentaHorario(m.horarios, h.id)).map(textoHorario).join(", ")}
                     </Typography>
                   )}
                 </Box>

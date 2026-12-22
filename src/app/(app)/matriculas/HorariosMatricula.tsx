@@ -37,7 +37,7 @@ export function HorariosMatricula({
           <DialogTitle>Horários em {modalidade}</DialogTitle>
           <DialogContent>
             <DialogContentText sx={{ mb: 1 }}>
-              Marque só os horários que o aluno frequenta. Ele aparece na chamada desses horários e pode repor nos outros.
+              Marque só os horários que o aluno frequenta. Ele aparece na chamada desses horários e só pode repor nos outros horários desta modalidade.
             </DialogContentText>
             {estado?.erro && <Alert severity="error" sx={{ mb: 1 }}>{estado.erro}</Alert>}
             <FormGroup>
