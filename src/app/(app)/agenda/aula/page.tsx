@@ -10,6 +10,7 @@ import Typography from "@mui/material/Typography";
 import ArrowBack from "@mui/icons-material/ArrowBack";
 import CalendarTodayOutlined from "@mui/icons-material/CalendarTodayOutlined";
 import AccessTime from "@mui/icons-material/AccessTime";
+import { centavosParaCampo } from "@/lib/dinheiro";
 import { db } from "@/lib/db";
 import { frequentaHorario } from "@/lib/matriculas";
 import { pausarNaoRenovadas } from "@/lib/pausaMatriculas";
@@ -62,7 +63,7 @@ export default async function AulaPage({
   const linhas = montarChamada(
     // Só quem frequenta este horário (aula extra, sem horário fixo: todos da modalidade).
     turma.alunos.filter((m) => !horario || frequentaHorario(m.horarios, horario.id)).map((m) => m.aluno),
-    registros.map((r) => ({ alunoId: r.alunoId, nome: r.aluno.nome, presente: r.presente, avulso: r.avulso, experimental: r.experimental, particular: r.particular, valorCentavos: r.valorCentavos, checkin: !!r.checkinEm, reposicao: !!r.reposicaoId })),
+    registros.map((r) => ({ alunoId: r.alunoId, nome: r.aluno.nome, presente: r.presente, avulso: r.avulso, experimental: r.experimental, particular: r.particular, valorCentavos: r.valorCentavos ?? (r.agendadaEm ? turma.experimentalCentavos : null), agendada: !!r.agendadaEm, checkin: !!r.checkinEm, reposicao: !!r.reposicaoId })),
     new Set(remarcaram.map((r) => r.alunoId)),
   );
   const horaFim = horario?.horaFim;
@@ -100,6 +101,7 @@ export default async function AulaPage({
       <Box>
         <Chamada
           somenteLeitura={!podeChamada}
+          valorExperimental={centavosParaCampo(turma.experimentalCentavos)}
           turmaId={turma.id}
           dia={dia}
           hora={hora}

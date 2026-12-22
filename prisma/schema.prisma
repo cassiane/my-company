@@ -72,26 +72,28 @@ model Aluno {
 }
 
 model Turma {
-  id                  String           @id @default(cuid())
-  nome                String
-  descricao           String?
-  diasHorario         String? // texto antigo; os horários agora ficam em HorarioTurma (agenda)
-  ativa               Boolean          @default(true)
+  id                   String           @id @default(cuid())
+  nome                 String
+  descricao            String?
+  diasHorario          String? // texto antigo; os horários agora ficam em HorarioTurma (agenda)
+  ativa                Boolean          @default(true)
   // Número de vagas por aula (opcional). Aparece na agenda como "alunos/vagas".
-  capacidade          Int?
+  capacidade           Int?
   // Valor da mensalidade da turma, para pré-preencher novas entradas.
-  mensalidadeCentavos Int?
-  profissionalId      String?
-  profissional        Profissional?    @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
-  alunos              Matricula[]
-  entradas            Entrada[]
-  horarios            HorarioTurma[]
-  presencas           Presenca[]
-  observacoesAulas    ObservacaoAula[]
-  reposicoes          Reposicao[]
-  foto                FotoTurma?
-  criadoEm            DateTime         @default(now())
-  atualizadoEm        DateTime         @updatedAt
+  mensalidadeCentavos  Int?
+  // Valor da aula experimental: 0 = gratuita, vazio = a combinar.
+  experimentalCentavos Int?
+  profissionalId       String?
+  profissional         Profissional?    @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
+  alunos               Matricula[]
+  entradas             Entrada[]
+  horarios             HorarioTurma[]
+  presencas            Presenca[]
+  observacoesAulas     ObservacaoAula[]
+  reposicoes           Reposicao[]
+  foto                 FotoTurma?
+  criadoEm             DateTime         @default(now())
+  atualizadoEm         DateTime         @updatedAt
 }
 
 // Foto de apresentação da modalidade (tela inicial do aluno). Fica em tabela
@@ -342,6 +344,9 @@ model Presenca {
   entrada         Entrada?   @relation(fields: [entradaId], references: [id], onDelete: SetNull)
   // O aluno avisou pela área do aluno que está na aula (o professor confirma na chamada).
   checkinEm       DateTime?
+  // Aula experimental marcada pelo próprio aluno. A entrada só é gerada quando ele
+  // recebe presença (nas incluídas pela equipe, é gerada na hora).
+  agendadaEm      DateTime?
   // Reposição: esta aula avulsa repõe outra que o aluno remarcou.
   reposicaoId     String?    @unique
   reposicao       Reposicao? @relation(fields: [reposicaoId], references: [id], onDelete: SetNull)

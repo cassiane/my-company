@@ -1,13 +1,16 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
-import { aconteceNoDia, aulasDoDia, chaveAula, hojeSP, horaSP } from "@/lib/agenda";
-import { diasEntre, fimDoMes, podeRepor, type Momento } from "@/lib/areaAluno";
+import { aconteceNoDia, aulasDoDia, chaveAula, hojeSP, horaSP, somarDias } from "@/lib/agenda";
+import { diasEntre, fimDoMes, jaComecou, podeRepor, type Momento } from "@/lib/areaAluno";
 import { textoParaData } from "@/lib/datas";
 import { db } from "@/lib/db";
 import { frequentaHorario } from "@/lib/matriculas";
 import { carregarOcupacao } from "@/lib/vagas";
 
 const paraDia = (d: Date) => d.toISOString().slice(0, 10);
+/** Até quantos dias à frente dá para marcar aula experimental. */
+const DIAS_EXPERIMENTAL = 60;
+
 const comInstrutores = { include: { instrutores: { select: { nome: true }, orderBy: { nome: "asc" } } } } as const satisfies Prisma.HorarioTurmaFindManyArgs;
 const turmaDaAula = { select: { id: true, nome: true, profissional: { select: { nome: true } }, horarios: comInstrutores } } as const;
 
@@ -24,6 +27,7 @@ export interface AulaDoAluno extends Momento {
   professores: string | null;
   /** Entrou só nesta aula (avulso, experimental ou reposição). */
   avulsa: boolean;
+  experimental: boolean;
   /** Há outro horário desta modalidade, fora os que ele frequenta, para repor. */
   podeRemarcar: boolean;
   /** Preenchido quando esta aula repõe outra. */
@@ -68,6 +72,7 @@ export async function carregarAulas(alunos: { id: string; nome: string }[], de: 
       horaFim: h?.horaFim ?? null,
       professores: h?.instrutores.length ? h.instrutores.map((i) => i.nome).join(" · ") : (turma.profissional?.nome ?? null),
       avulsa: p?.avulso ?? false,
+      experimental: p?.experimental ?? false,
       podeRemarcar,
       reposicaoId: p?.reposicaoId ?? null,
       checkin: !!p?.checkinEm,
@@ -158,4 +163,59 @@ export async function opcoesReposicao(
     }
   }
   return opcoes.sort((a, b) => a.dia.localeCompare(b.dia) || a.hora.localeCompare(b.hora) || a.turmaNome.localeCompare(b.turmaNome, "pt-BR"));
+}
+
+/**
+ * Aulas em que dá para marcar a experimental: dos próximos 60 dias, ainda não começadas e com vaga.
+ * Se o horário reserva vagas para experimentais, vale também esse limite.
+ * `so` limita a uma aula (conferência na hora de gravar).
+ */
+export async function opcoesExperimental(turmaId: string, so?: Momento, banco: Prisma.TransactionClient = db): Promise<OpcaoReposicao[]> {
+  const agora = agoraSP();
+  const limite = somarDias(agora.dia, DIAS_EXPERIMENTAL);
+  const de = so?.dia ?? agora.dia;
+  const ate = so?.dia ?? limite;
+  if (de < agora.dia || ate > limite) return [];
+  const t = await banco.turma.findFirst({ where: { id: turmaId, ativa: true }, select: { ...turmaDaAula.select, capacidade: true } });
+  if (!t) return [];
+  const [ocupados, marcadas] = await Promise.all([
+    carregarOcupacao(banco, [turmaId], de, ate),
+    banco.presenca.findMany({
+      where: { turmaId, experimental: true, data: { gte: textoParaData(de)!, lte: textoParaData(ate)! } },
+      select: { data: true, hora: true },
+    }),
+  ]);
+  const opcoes: OpcaoReposicao[] = [];
+  for (const dia of diasEntre(de, ate)) {
+    for (const h of aulasDoDia(t.horarios, dia)) {
+      const hora = h.horaInicio;
+      if ((so && hora !== so.hora) || jaComecou({ dia, hora }, agora)) continue;
+      const vagas = h.vagas ?? t.capacidade;
+      const experimentais = marcadas.filter((p) => paraDia(p.data) === dia && p.hora === hora).length;
+      const livres = Math.min(vagas == null ? Infinity : vagas - ocupados(t.id, dia, hora, h.id), h.vagasExperimentais ? h.vagasExperimentais - experimentais : Infinity);
+      if (livres <= 0) continue;
+      opcoes.push({
+        turmaId: t.id,
+        turmaNome: t.nome,
+        dia,
+        hora,
+        horaFim: h.horaFim,
+        professores: h.instrutores.length ? h.instrutores.map((i) => i.nome).join(" · ") : (t.profissional?.nome ?? null),
+        vagasLivres: Number.isFinite(livres) ? livres : null,
+      });
+    }
+  }
+  return opcoes;
+}
+
+/**
+ * Modalidades em que o aluno não pode marcar experimental: já é (ou foi) matriculado, já fez
+ * ou já tem uma marcada. Quem faltou pode marcar de novo.
+ */
+export async function semExperimental(alunoId: string, banco: Prisma.TransactionClient = db): Promise<Set<string>> {
+  const [matriculas, aulas] = await Promise.all([
+    banco.matricula.findMany({ where: { alunoId }, select: { turmaId: true } }),
+    banco.presenca.findMany({ where: { alunoId, experimental: true, OR: [{ presente: null }, { presente: true }] }, select: { turmaId: true } }),
+  ]);
+  return new Set([...matriculas, ...aulas].map((x) => x.turmaId));
 }

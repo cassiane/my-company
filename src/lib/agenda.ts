@@ -191,6 +191,8 @@ export interface LinhaChamada {
   /** Aluno em aula particular (avulso), também com valor. */
   particular?: boolean;
   valorCentavos?: number | null;
+  /** Aula experimental marcada pelo próprio aluno. */
+  agendada?: boolean;
   /** O aluno fez check-in pela área do aluno. */
   checkin?: boolean;
   /** Está nesta aula para repor outra. */
@@ -205,7 +207,7 @@ export interface LinhaChamada {
  */
 export function montarChamada(
   daTurma: { id: string; nome: string }[],
-  registros: { alunoId: string; nome: string; presente: boolean | null; avulso: boolean; experimental?: boolean; particular?: boolean; valorCentavos?: number | null; checkin?: boolean; reposicao?: boolean }[],
+  registros: { alunoId: string; nome: string; presente: boolean | null; avulso: boolean; experimental?: boolean; particular?: boolean; valorCentavos?: number | null; agendada?: boolean; checkin?: boolean; reposicao?: boolean }[],
   remarcaram: Set<string> = new Set(),
 ): LinhaChamada[] {
   const linhas = new Map<string, LinhaChamada>();
@@ -219,6 +221,7 @@ export function montarChamada(
       presente: r.presente,
       ...(!ja && r.experimental && { experimental: true, valorCentavos: r.valorCentavos ?? null }),
       ...(!ja && r.particular && { particular: true, valorCentavos: r.valorCentavos ?? null }),
+      ...(!ja && r.agendada && { agendada: true }),
       ...(r.checkin && { checkin: true }),
       ...(!ja && r.reposicao && { reposicao: true }),
     });

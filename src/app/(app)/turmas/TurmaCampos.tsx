@@ -87,6 +87,19 @@ export function TurmaCampos({
           />
         </Grid>
       )}
+      {mostrarValor && (
+        <Grid size={{ xs: 12, sm: 6 }}>
+          <TextField
+            id="experimental"
+            name="experimental"
+            label="Valor da aula experimental"
+            placeholder="40,00"
+            defaultValue={centavosParaCampo(turma?.experimentalCentavos)}
+            helperText="Use 0 se for gratuita. Vazio, o aluno vê “a combinar”."
+            slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
+          />
+        </Grid>
+      )}
       <Grid size={12}>
         <TextField id="descricao" name="descricao" label="Descrição" multiline minRows={2} defaultValue={turma?.descricao ?? ""} />
       </Grid>

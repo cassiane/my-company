@@ -25,10 +25,14 @@ function lerTurma(form: FormData, podeValor: boolean) {
 
   // Quem não vê valores (professores) não mexe na mensalidade.
   let mensalidadeCentavos: number | null | undefined = undefined;
+  let experimentalCentavos: number | null | undefined = undefined;
   if (podeValor) {
     const valor = texto(form, "mensalidade");
     mensalidadeCentavos = valor ? reaisParaCentavos(valor) : null;
     if (valor && mensalidadeCentavos === null) return { erro: "Valor da mensalidade inválido." } as const;
+    const experimental = texto(form, "experimental");
+    experimentalCentavos = experimental ? reaisParaCentavos(experimental) : null;
+    if (experimental && experimentalCentavos === null) return { erro: "Valor da aula experimental inválido." } as const;
   }
   return {
     dados: {
@@ -38,6 +42,7 @@ function lerTurma(form: FormData, podeValor: boolean) {
       capacidade: lerCapacidade(texto(form, "capacidade")),
       ativa: marcado(form, "ativa"),
       ...(mensalidadeCentavos !== undefined && { mensalidadeCentavos }),
+      ...(experimentalCentavos !== undefined && { experimentalCentavos }),
     },
   } as const;
 }

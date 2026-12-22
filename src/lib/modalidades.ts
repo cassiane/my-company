@@ -1,5 +1,6 @@
 /** Apresentação das modalidades na tela inicial do aluno (sem banco de dados). */
 import { frequenciaDe } from "./horariosModalidade";
+import { formatarReais } from "./rateio";
 
 const PLURAIS = ["Domingos", "Segundas", "Terças", "Quartas", "Quintas", "Sextas", "Sábados"];
 
@@ -50,6 +51,12 @@ export function professoresDaModalidade(
   const vigentes = turma.horarios.filter((h) => !h.dataFim || h.dataFim.toISOString().slice(0, 10) >= hoje);
   const nomes = new Set(vigentes.flatMap((h) => (h.instrutores.length ? h.instrutores.map((i) => i.nome) : turma.profissional ? [turma.profissional.nome] : [])));
   return nomes.size ? [...nomes].join(" · ") : (turma.profissional?.nome ?? null);
+}
+
+/** Valor da aula experimental como o aluno vê. */
+export function valorExperimental(centavos: number | null): string {
+  if (centavos == null) return "Valor a combinar com a escola";
+  return centavos === 0 ? "Gratuita" : formatarReais(centavos);
 }
 
 export const FOTO_MAX_BYTES = 3 * 1024 * 1024;

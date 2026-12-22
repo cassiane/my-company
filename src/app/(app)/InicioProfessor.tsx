@@ -172,7 +172,7 @@ async function Valores({ profissionalId, mes }: { profissionalId: string; mes: s
       select: { mesInicio: true, periodo: true, dados: true },
     }),
     db.presenca.findMany({
-      where: { turmaId, data: { gte: inicio, lt: inicioDoMesSeguinte(inicio) }, OR: [{ experimental: true }, { particular: true }] },
+      where: { turmaId, data: { gte: inicio, lt: inicioDoMesSeguinte(inicio) }, OR: [{ experimental: true }, { particular: true }], NOT: { agendadaEm: { not: null }, OR: [{ presente: null }, { presente: false }] } },
       select: { particular: true, entrada: { select: { valorCentavos: true } } },
     }),
   ]);

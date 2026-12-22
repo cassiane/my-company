@@ -1,5 +1,6 @@
 "use server";
 
+import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { texto, type EstadoForm } from "@/lib/form";
@@ -59,17 +60,52 @@ function lerAula(turmaId: string, dia: string, hora: string) {
   return { turmaId, data: textoParaData(d)!, hora: h };
 }
 
+/**
+ * Aula experimental marcada pelo aluno: a entrada acompanha a presença. Com presença, é
+ * criada (se tiver valor); com falta ou sem marcação, sai.
+ */
+async function acertarEntradaAgendada(tx: Prisma.TransactionClient, aula: ReturnType<typeof lerAula>, alunoId: string, nomeUsuario: string) {
+  const p = await tx.presenca.findUnique({
+    where: { turmaId_data_hora_alunoId: { ...aula, alunoId } },
+    include: { turma: { select: { experimentalCentavos: true } } },
+  });
+  if (!p?.agendadaEm) return;
+  if (p.presente !== true) {
+    if (p.entradaId) await tx.entrada.deleteMany({ where: { id: p.entradaId } });
+    return;
+  }
+  // Marcada quando a modalidade ainda não tinha valor: vale o do cadastro agora.
+  const valorCentavos = p.valorCentavos ?? p.turma.experimentalCentavos;
+  if (p.entradaId || !valorCentavos) return;
+  const entrada = await tx.entrada.create({
+    data: {
+      alunoId,
+      turmaId: aula.turmaId,
+      competencia: new Date(Date.UTC(aula.data.getUTCFullYear(), aula.data.getUTCMonth(), 1)),
+      dataPagamento: aula.data,
+      valorCentavos,
+      formaPagamento: "OUTRO",
+      observacoes: `Aula experimental em ${diaBr(aula.data.toISOString().slice(0, 10))} ${aula.hora} (marcada pelo aluno, presença por ${nomeUsuario})`,
+    },
+  });
+  await tx.presenca.update({ where: { id: p.id }, data: { valorCentavos, entradaId: entrada.id } });
+}
+
 /** Marca presença (true), falta (false) ou limpa (null) de um aluno numa aula. */
 export async function marcarPresenca(turmaId: string, dia: string, hora: string, alunoId: string, presente: boolean | null) {
   const usuario = await exigirUsuario();
   const aula = lerAula(turmaId, dia, hora);
   if (!(await podeNaAula(usuario, turmaId, dia, aula.hora))) throw new Error(AVISO_OUTRO_PROFESSOR);
-  await db.presenca.upsert({
-    where: { turmaId_data_hora_alunoId: { ...aula, alunoId } },
-    create: { ...aula, alunoId, presente, registradoPorId: usuario.usuarioId },
-    update: { presente, registradoPorId: usuario.usuarioId },
+  await db.$transaction(async (tx) => {
+    await tx.presenca.upsert({
+      where: { turmaId_data_hora_alunoId: { ...aula, alunoId } },
+      create: { ...aula, alunoId, presente, registradoPorId: usuario.usuarioId },
+      update: { presente, registradoPorId: usuario.usuarioId },
+    });
+    await acertarEntradaAgendada(tx, aula, alunoId, usuario.nome);
   });
   revalidatePath("/agenda", "layout");
+  revalidatePath("/entradas");
 }
 
 /** Marca todos da lista como presentes (quem já tem falta marcada continua com falta). */
@@ -79,15 +115,20 @@ export async function marcarTodosPresentes(turmaId: string, dia: string, hora: s
   if (!(await podeNaAula(usuario, turmaId, dia, aula.hora))) throw new Error(AVISO_OUTRO_PROFESSOR);
   const existentes = await db.presenca.findMany({ where: { ...aula, alunoId: { in: alunoIds } } });
   const comRegistro = new Map(existentes.map((p) => [p.alunoId, p]));
-  await db.$transaction([
-    ...alunoIds
-      .filter((id) => !comRegistro.has(id))
-      .map((alunoId) => db.presenca.create({ data: { ...aula, alunoId, presente: true, registradoPorId: usuario.usuarioId } })),
-    ...existentes
-      .filter((p) => p.presente === null)
-      .map((p) => db.presenca.update({ where: { id: p.id }, data: { presente: true, registradoPorId: usuario.usuarioId } })),
-  ]);
+  const agendados = existentes.filter((p) => p.agendadaEm && p.presente === null);
+  await db.$transaction(async (tx) => {
+    await Promise.all([
+      ...alunoIds
+        .filter((id) => !comRegistro.has(id))
+        .map((alunoId) => tx.presenca.create({ data: { ...aula, alunoId, presente: true, registradoPorId: usuario.usuarioId } })),
+      ...existentes
+        .filter((p) => p.presente === null)
+        .map((p) => tx.presenca.update({ where: { id: p.id }, data: { presente: true, registradoPorId: usuario.usuarioId } })),
+    ]);
+    for (const p of agendados) await acertarEntradaAgendada(tx, aula, p.alunoId, usuario.nome);
+  });
   revalidatePath("/agenda", "layout");
+  revalidatePath("/entradas");
 }
 
 export type TipoInclusao = "experimental" | "particular" | "avulso";
