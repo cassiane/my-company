@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE_SESSAO, lerSessao, paginaInicial, podeAcessar } from "@/lib/token";
 
-const PUBLICAS = ["/login", "/primeiro-acesso", "/registro"];
+const PUBLICAS = ["/login", "/primeiro-acesso", "/registro", "/recuperar-senha", "/nova-senha"];
 
 export async function middleware(req: NextRequest) {
   const caminho = req.nextUrl.pathname;

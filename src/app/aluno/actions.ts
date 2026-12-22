@@ -59,25 +59,27 @@ export async function remarcarAula(alunoId: string, turmaId: string, dia: string
   if (aula.avulsa) return { erro: "Esta aula não pode ser remarcada por aqui. Fale com a escola." };
   if (jaComecou(aula, agoraSP())) return { erro: "A aula já começou e não pode mais ser remarcada." };
   if (aula.checkin || aula.presente !== null) return { erro: "Você já fez check-in nesta aula." };
+  if (!aula.podeRemarcar) return { erro: "Não há outro horário desta modalidade para repor. Fale com a escola." };
   const chave = { alunoId, turmaId, data: textoParaData(aula.dia)!, hora: aula.hora };
   const r = await db.reposicao.upsert({ where: { alunoId_turmaId_data_hora: chave }, create: chave, update: {} });
   atualizarTelas();
   redirect(`/aluno/repor/${r.id}`);
 }
 
-/** Escolhe (ou troca) a aula em que vai repor. */
-export async function escolherReposicao(id: string, turmaId: string, dia: string, hora: string): Promise<EstadoForm> {
+/** Escolhe (ou troca) a aula em que vai repor. A modalidade é sempre a da aula remarcada. */
+export async function escolherReposicao(id: string, dia: string, hora: string): Promise<EstadoForm> {
   const r = await minhaReposicao(id);
   const d = lerDia(dia);
   const h = lerHora(hora);
   if (!r || !d || !h) return { erro: "Reposição não encontrada." };
-  const origem = { dia: paraDia(r.data), hora: r.hora };
+  const { turmaId } = r;
+  const origem = { turmaId, dia: paraDia(r.data), hora: r.hora };
 
   const erro = await db.$transaction(async (tx) => {
     // Uma gravação por vez por reposição e por aula: evita passar do número de vagas.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`reposicao|${id}`}))`;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`aula|${chaveAula(turmaId, d, h)}`}))`;
-    const [opcao] = await opcoesReposicao(r.alunoId, origem, { turmaId, dia: d, hora: h }, tx);
+    const [opcao] = await opcoesReposicao(r.alunoId, origem, { dia: d, hora: h }, tx);
     if (!opcao) return "Esta aula não está mais disponível. Escolha outra do mesmo mês.";
     const atual = await tx.presenca.findUnique({ where: { reposicaoId: id } });
     if (atual) {

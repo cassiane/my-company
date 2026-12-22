@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function LoginPage() {
   const semUsuarios = (await db.usuario.count()) === 0;
   return (
-    <TelaLogin titulo="Cadastro de Alunos">
+    <TelaLogin>
       {semUsuarios ? (
         <>
           <Typography sx={{ mb: 2 }}>Ainda não há ninguém cadastrado.</Typography>
@@ -23,7 +23,8 @@ export default async function LoginPage() {
           <TextField id="email" name="email" type="email" label="E-mail" required autoComplete="username" size="medium" />
           <TextField id="senha" name="senha" type="password" label="Senha" required autoComplete="current-password" size="medium" />
         </Formulario>
-        <BotaoLink href="/registro" variant="text" fullWidth sx={{ mt: 1.5 }}>Sou aluno: criar meu acesso</BotaoLink>
+        <BotaoLink href="/recuperar-senha" variant="text" fullWidth sx={{ mt: 1.5 }}>Esqueci minha senha</BotaoLink>
+        <BotaoLink href="/registro" variant="text" fullWidth>Sou aluno: criar meu acesso</BotaoLink>
         </>
       )}
     </TelaLogin>

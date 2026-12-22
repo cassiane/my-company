@@ -130,14 +130,14 @@ function CartaoAula({ aula: a, agora, mostrarAluno }: { aula: AulaDoAluno; agora
           {livre && podeFazerCheckin(a, agora) && (
             <BotaoAcao acao={fazerCheckin.bind(null, ...args)} variant="contained" startIcon={<HowToReg />}>Fazer check-in</BotaoAcao>
           )}
-          {livre && !comecou && !a.avulsa && (
+          {livre && !comecou && a.podeRemarcar && !a.avulsa && (
             <BotaoAcao
               acao={remarcarAula.bind(null, ...args)}
               variant="outlined"
               startIcon={<EventRepeat />}
               confirmar={{
                 titulo: "Remarcar esta aula?",
-                texto: `Você sai de ${a.turmaNome} em ${diaBr(a.dia).slice(0, 5)} às ${a.hora} e pode repor em outra aula até ${diaBr(fimDoMes(a.dia)).slice(0, 5)}. Depois disso a reposição é perdida.`,
+                texto: `Você sai de ${a.turmaNome} em ${diaBr(a.dia).slice(0, 5)} às ${a.hora} e pode repor em outro horário de ${a.turmaNome} até ${diaBr(fimDoMes(a.dia)).slice(0, 5)}. Depois disso a reposição é perdida.`,
                 botao: "Remarcar",
               }}
             >

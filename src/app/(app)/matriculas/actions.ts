@@ -16,7 +16,7 @@ function atualizarTelas(alunoId: string) {
   revalidatePath(`/matriculas/aluno/${alunoId}`);
   revalidatePath("/entradas");
   revalidatePath("/turmas");
-  revalidatePath("/agenda");
+  revalidatePath("/agenda", "layout");
 }
 
 /** Matricula um aluno numa modalidade (ou reativa uma matrícula pausada/cancelada). */
@@ -48,6 +48,22 @@ export async function mudarSituacao(alunoId: string, turmaId: string, situacaoTe
   await db.matricula.update({ where: { alunoId_turmaId: { alunoId, turmaId } }, data: { situacao } });
   atualizarTelas(alunoId);
   return undefined;
+}
+
+/** Escolhe os horários da modalidade que o aluno frequenta (todos marcados = sem restrição). */
+export async function definirHorarios(alunoId: string, turmaId: string, _: EstadoForm, form: FormData): Promise<EstadoForm> {
+  await exigirFinanceiro();
+  const daTurma = (await db.horarioTurma.findMany({ where: { turmaId }, select: { id: true } })).map((h) => h.id);
+  const marcados = new Set(form.getAll("horarios").map(String));
+  const escolhidos = daTurma.filter((id) => marcados.has(id));
+  if (escolhidos.length === 0) return { erro: "Marque ao menos um horário." };
+  const gravar = escolhidos.length === daTurma.length ? [] : escolhidos;
+  await db.$transaction([
+    db.matriculaHorario.deleteMany({ where: { alunoId, turmaId } }),
+    db.matriculaHorario.createMany({ data: gravar.map((horarioId) => ({ alunoId, turmaId, horarioId })) }),
+  ]);
+  atualizarTelas(alunoId);
+  return { erro: undefined };
 }
 
 /** Apaga uma matrícula feita por engano (as mensalidades já lançadas continuam). */

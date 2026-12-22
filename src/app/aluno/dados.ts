@@ -4,6 +4,7 @@ import { aconteceNoDia, aulasDoDia, chaveAula, hojeSP, horaSP } from "@/lib/agen
 import { diasEntre, fimDoMes, podeRepor, type Momento } from "@/lib/areaAluno";
 import { textoParaData } from "@/lib/datas";
 import { db } from "@/lib/db";
+import { frequentaHorario } from "@/lib/matriculas";
 import { carregarOcupacao } from "@/lib/vagas";
 
 const paraDia = (d: Date) => d.toISOString().slice(0, 10);
@@ -23,6 +24,8 @@ export interface AulaDoAluno extends Momento {
   professores: string | null;
   /** Entrou só nesta aula (avulso, experimental ou reposição). */
   avulsa: boolean;
+  /** Há outro horário desta modalidade, fora os que ele frequenta, para repor. */
+  podeRemarcar: boolean;
   /** Preenchido quando esta aula repõe outra. */
   reposicaoId: string | null;
   checkin: boolean;
@@ -37,7 +40,7 @@ export async function carregarAulas(alunos: { id: string; nome: string }[], de: 
   const nomes = new Map(alunos.map((a) => [a.id, a.nome]));
   const data = { gte: textoParaData(de)!, lte: textoParaData(ate)! };
   const [matriculas, presencas, reposicoes] = await Promise.all([
-    db.matricula.findMany({ where: { alunoId: { in: ids }, situacao: "ATIVA", turma: { ativa: true } }, include: { turma: turmaDaAula } }),
+    db.matricula.findMany({ where: { alunoId: { in: ids }, situacao: "ATIVA", turma: { ativa: true } }, include: { turma: turmaDaAula, horarios: { select: { horarioId: true } } } }),
     db.presenca.findMany({ where: { alunoId: { in: ids }, data }, include: { turma: turmaDaAula } }),
     db.reposicao.findMany({
       where: { alunoId: { in: ids }, data },
@@ -49,7 +52,7 @@ export async function carregarAulas(alunos: { id: string; nome: string }[], de: 
   const avisos = new Map(reposicoes.map((r) => [chave(r.alunoId, r.turmaId, paraDia(r.data), r.hora), r]));
 
   const aulas = new Map<string, AulaDoAluno>();
-  function incluir(alunoId: string, turma: (typeof matriculas)[number]["turma"], dia: string, hora: string) {
+  function incluir(alunoId: string, turma: (typeof matriculas)[number]["turma"], dia: string, hora: string, podeRemarcar: boolean) {
     const k = chave(alunoId, turma.id, dia, hora);
     if (aulas.has(k)) return;
     const h = turma.horarios.find((x) => x.horaInicio === hora && aconteceNoDia(x, dia));
@@ -65,6 +68,7 @@ export async function carregarAulas(alunos: { id: string; nome: string }[], de: 
       horaFim: h?.horaFim ?? null,
       professores: h?.instrutores.length ? h.instrutores.map((i) => i.nome).join(" · ") : (turma.profissional?.nome ?? null),
       avulsa: p?.avulso ?? false,
+      podeRemarcar,
       reposicaoId: p?.reposicaoId ?? null,
       checkin: !!p?.checkinEm,
       presente: p?.presente ?? null,
@@ -74,12 +78,13 @@ export async function carregarAulas(alunos: { id: string; nome: string }[], de: 
     });
   }
   for (const m of matriculas) {
+    const temOutroHorario = m.turma.horarios.some((h) => !frequentaHorario(m.horarios, h.id) && (!h.dataFim || paraDia(h.dataFim) >= de));
     for (const dia of diasEntre(de, ate)) {
       if (dia < paraDia(m.dataInicio)) continue;
-      for (const h of aulasDoDia(m.turma.horarios, dia)) incluir(m.alunoId, m.turma, dia, h.horaInicio);
+      for (const h of aulasDoDia(m.turma.horarios, dia)) if (frequentaHorario(m.horarios, h.id)) incluir(m.alunoId, m.turma, dia, h.horaInicio, temOutroHorario);
     }
   }
-  for (const p of presencas) if (p.avulso) incluir(p.alunoId, p.turma, paraDia(p.data), p.hora);
+  for (const p of presencas) if (p.avulso) incluir(p.alunoId, p.turma, paraDia(p.data), p.hora, false);
   return [...aulas.values()].sort(
     (a, b) => a.dia.localeCompare(b.dia) || a.hora.localeCompare(b.hora) || a.alunoNome.localeCompare(b.alunoNome, "pt-BR"),
   );
@@ -100,14 +105,14 @@ export interface OpcaoReposicao extends Momento {
 }
 
 /**
- * Aulas em que o aluno pode repor: mesmo mês da aula perdida, ainda não começadas,
- * com vaga e de modalidades em que ele não está matriculado (nas dele, ele já vai).
+ * Aulas em que o aluno pode repor: mesma modalidade e mesmo mês da aula perdida,
+ * ainda não começadas, com vaga e fora dos horários que ele já frequenta.
  * `so` limita a uma aula (conferência na hora de gravar).
  */
 export async function opcoesReposicao(
   alunoId: string,
-  origem: Momento,
-  so?: { turmaId: string; dia: string; hora: string },
+  origem: Momento & { turmaId: string },
+  so?: Momento,
   banco: Prisma.TransactionClient = db,
 ): Promise<OpcaoReposicao[]> {
   const agora = agoraSP();
@@ -116,8 +121,8 @@ export async function opcoesReposicao(
   const ate = so?.dia ?? fimDoMes(origem.dia);
   if (de > ate) return [];
   const turmas = await banco.turma.findMany({
-    where: { ativa: true, ...(so && { id: so.turmaId }), alunos: { none: { alunoId, situacao: "ATIVA" } }, horarios: { some: {} } },
-    select: { ...turmaDaAula.select, capacidade: true },
+    where: { id: origem.turmaId, ativa: true, horarios: { some: {} } },
+    select: { ...turmaDaAula.select, capacidade: true, alunos: { where: { alunoId, situacao: "ATIVA" }, select: { horarios: { select: { horarioId: true } } } } },
   });
   const ids = turmas.map((t) => t.id);
   const [ocupados, minhas] = await Promise.all([
@@ -136,8 +141,9 @@ export async function opcoesReposicao(
         const hora = h.horaInicio;
         if (so && hora !== so.hora) continue;
         if (!podeRepor(origem, { dia, hora }, agora) || jaEstou.has(chaveAula(t.id, dia, hora))) continue;
+        if (t.alunos.some((m) => frequentaHorario(m.horarios, h.id))) continue;
         const vagas = h.vagas ?? t.capacidade;
-        const vagasLivres = vagas == null ? null : vagas - ocupados(t.id, dia, hora);
+        const vagasLivres = vagas == null ? null : vagas - ocupados(t.id, dia, hora, h.id);
         if (vagasLivres != null && vagasLivres <= 0) continue;
         opcoes.push({
           turmaId: t.id,

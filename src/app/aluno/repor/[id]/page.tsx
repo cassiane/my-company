@@ -24,7 +24,7 @@ export default async function ReporPage({ params }: { params: Promise<{ id: stri
   });
   if (!r) notFound();
   const agora = agoraSP();
-  const origem = { dia: r.data.toISOString().slice(0, 10), hora: r.hora };
+  const origem = { turmaId: r.turmaId, dia: r.data.toISOString().slice(0, 10), hora: r.hora };
   const destino = r.destino && { nome: r.destino.turma.nome, dia: r.destino.data.toISOString().slice(0, 10), hora: r.destino.hora };
   const encerrada = !!destino && (r.destino!.presente !== null || jaComecou(destino, agora));
   const opcoes = encerrada ? [] : await opcoesReposicao(r.alunoId, origem);
@@ -40,7 +40,7 @@ export default async function ReporPage({ params }: { params: Promise<{ id: stri
         {destino && <Typography sx={{ mt: 0.5 }}>Reposição: <b>{destino.nome}</b>, {dataHora(destino.dia, destino.hora)}</Typography>}
         {!encerrada && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            Você pode repor até {limite}, dentro do mesmo mês.
+            Você pode repor em outro horário de {r.turma.nome} até {limite}, dentro do mesmo mês.
           </Typography>
         )}
         <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1, mt: 2 }}>
@@ -54,7 +54,7 @@ export default async function ReporPage({ params }: { params: Promise<{ id: stri
       {encerrada ? (
         <Alert severity="info">Esta reposição já aconteceu.</Alert>
       ) : dias.length === 0 ? (
-        <Paper><Vazio>Não há outra aula com vaga até {limite}. Fale com a escola.</Vazio></Paper>
+        <Paper><Vazio>Não há outro horário de {r.turma.nome} com vaga até {limite}. Fale com a escola.</Vazio></Paper>
       ) : (
         <Stack spacing={2}>
           <Typography variant="h6" component="h2">{destino ? "Trocar por outra aula" : "Aulas com vaga"}</Typography>
@@ -74,7 +74,7 @@ export default async function ReporPage({ params }: { params: Promise<{ id: stri
                         </Typography>
                       </Box>
                       <BotaoAcao
-                        acao={escolherReposicao.bind(null, id, o.turmaId, o.dia, o.hora)}
+                        acao={escolherReposicao.bind(null, id, o.dia, o.hora)}
                         variant="contained"
                         confirmar={{ titulo: "Confirmar reposição?", texto: `${o.turmaNome}, ${dataHora(o.dia, o.hora)}.`, botao: "Confirmar" }}
                       >

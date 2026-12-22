@@ -9,6 +9,8 @@ import { formatarData, formatarDataHora } from "@/lib/datas";
 import { db } from "@/lib/db";
 import { exigirFinanceiro } from "@/lib/sessao";
 import { BotaoExcluir } from "@/components/BotaoExcluir";
+import { PedidosDeSenha } from "@/components/PedidosDeSenha";
+import { pedidosDeSenha } from "@/lib/recuperacao";
 import { Formulario } from "@/components/Formulario";
 import { SeloBeta } from "@/components/SeloBeta";
 import { Tabela } from "@/components/Tabela";
@@ -17,9 +19,10 @@ import { liberarRegistro, recusarRegistro } from "./actions";
 
 export default async function AcessosDeAlunosPage() {
   await exigirFinanceiro();
-  const [usuarios, livres] = await Promise.all([
+  const [usuarios, livres, pedidos] = await Promise.all([
     db.usuario.findMany({ where: { papel: "ALUNO" }, orderBy: { nome: "asc" }, include: { alunos: { select: { nome: true }, orderBy: { nome: "asc" } } } }),
     db.aluno.findMany({ where: { ativo: true, usuarioId: null }, orderBy: { nome: "asc" }, select: { id: true, nome: true, email: true, telefone: true } }),
+    pedidosDeSenha({ papel: "ALUNO" }),
   ]);
   const pendentes = usuarios.filter((u) => u.alunos.length === 0);
   const liberados = usuarios.filter((u) => u.alunos.length > 0);
@@ -30,6 +33,8 @@ export default async function AcessosDeAlunosPage() {
       <Alert severity="info" sx={{ mb: 2 }}>
         O aluno se registra pela tela de login, em “Sou aluno: criar meu acesso”. Confira quem é e ligue ao cadastro certo: depois de liberado, ele vê as aulas e os comprovantes desse aluno.
       </Alert>
+
+      <PedidosDeSenha pedidos={pedidos} />
 
       <Typography variant="h6" component="h2" sx={{ mb: 1 }}>Aguardando liberação</Typography>
       {pendentes.length === 0 ? (

@@ -1,3 +1,4 @@
+import { frequentaHorario } from "./matriculas";
 import { describe, expect, it } from "vitest";
 import { devePausar, estadoRenovacao, validarComprovante } from "./matriculas";
 
@@ -65,5 +66,13 @@ describe("comprovante", () => {
   it("recusa arquivo grande ou de outro tipo", () => {
     expect(validarComprovante({ size: 5 * 1024 * 1024, type: "image/png" })).toMatch(/3 MB/);
     expect(validarComprovante({ size: 1000, type: "application/zip" })).toMatch(/PDF/);
+  });
+});
+
+describe("frequentaHorario", () => {
+  it("sem escolha vai a todos; com escolha, só aos marcados", () => {
+    expect(frequentaHorario([], "h1")).toBe(true);
+    expect(frequentaHorario([{ horarioId: "h1" }], "h1")).toBe(true);
+    expect(frequentaHorario([{ horarioId: "h1" }], "h2")).toBe(false);
   });
 });

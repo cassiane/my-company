@@ -2,10 +2,15 @@
 
 export const PREFIXO_CHAVE = "pap_";
 
-export function novaChave(): string {
+/** Texto aleatório impossível de adivinhar (32 bytes), seguro para links. */
+export function novoSegredo(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   const b64 = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  return PREFIXO_CHAVE + b64;
+  return b64;
+}
+
+export function novaChave(): string {
+  return PREFIXO_CHAVE + novoSegredo();
 }
 
 export async function resumoChave(chave: string): Promise<string> {
