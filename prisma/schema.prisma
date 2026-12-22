@@ -17,59 +17,79 @@ enum Papel {
   ADMIN // acesso a tudo, inclusive gerenciar acessos
   FINANCEIRO // alunos, turmas, profissionais, entradas, saídas e relatório
   PROFESSOR // só alunos e turmas
+  ALUNO // só a área do aluno (/aluno): as próprias aulas e comprovantes
 }
 
 // Pessoa que faz login no sistema.
 model Usuario {
-  id        String           @id @default(cuid())
-  nome      String
-  email     String           @unique
-  senhaHash String
-  papel     Papel            @default(PROFESSOR)
-  ativo     Boolean          @default(true)
-  criadoEm  DateTime         @default(now())
-  pedidos   Pedido[]
-  mensagens MensagemPedido[]
-  presencas Presenca[]
+  id                 String             @id @default(cuid())
+  nome               String
+  email              String             @unique
+  senhaHash          String
+  papel              Papel              @default(PROFESSOR)
+  ativo              Boolean            @default(true)
+  criadoEm           DateTime           @default(now())
+  pedidos            Pedido[]
+  mensagens          MensagemPedido[]
+  presencas          Presenca[]
+  compromissos       Compromisso[]
+  // Professor: cadastro de profissional deste acesso (para ver os relatórios enviados a ele).
+  profissionalId     String?            @unique
+  profissional       Profissional?      @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
+  relatoriosEnviados RelatorioEnviado[]
+  // Papel ALUNO: dados informados no registro e os alunos ligados a este acesso.
+  // Sem nenhum aluno ligado = registro aguardando a liberação da equipe.
+  // (Um responsável pode ter mais de um aluno no mesmo acesso.)
+  telefone           String?
+  dataNascimento     DateTime?          @db.Date
+  alunos             Aluno[]
 }
 
 model Aluno {
-  id             String      @id @default(cuid())
+  id             String             @id @default(cuid())
   nome           String
-  dataNascimento DateTime?   @db.Date
+  dataNascimento DateTime?          @db.Date
   responsavel    String?
   telefone       String?
   email          String?
   observacoes    String?
-  ativo          Boolean     @default(true)
+  ativo          Boolean            @default(true)
   turmas         Matricula[]
   entradas       Entrada[]
   renovacoes     Renovacao[]
   presencas      Presenca[]
-  criadoEm       DateTime    @default(now())
-  atualizadoEm   DateTime    @updatedAt
+  // Acesso (login) que vê este aluno na área do aluno.
+  usuarioId      String?
+  usuario        Usuario?           @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  comprovantes   ComprovanteAluno[]
+  reposicoes     Reposicao[]
+  criadoEm       DateTime           @default(now())
+  atualizadoEm   DateTime           @updatedAt
 
   @@index([nome])
+  @@index([usuarioId])
 }
 
 model Turma {
-  id                  String         @id @default(cuid())
+  id                  String           @id @default(cuid())
   nome                String
   descricao           String?
   diasHorario         String? // ex.: "Seg e Qua, 18h–19h"
-  ativa               Boolean        @default(true)
+  ativa               Boolean          @default(true)
   // Número de vagas por aula (opcional). Aparece na agenda como "alunos/vagas".
   capacidade          Int?
   // Valor da mensalidade da turma, para pré-preencher novas entradas.
   mensalidadeCentavos Int?
   profissionalId      String?
-  profissional        Profissional?  @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
+  profissional        Profissional?    @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
   alunos              Matricula[]
   entradas            Entrada[]
   horarios            HorarioTurma[]
   presencas           Presenca[]
-  criadoEm            DateTime       @default(now())
-  atualizadoEm        DateTime       @updatedAt
+  observacoesAulas    ObservacaoAula[]
+  reposicoes          Reposicao[]
+  criadoEm            DateTime         @default(now())
+  atualizadoEm        DateTime         @updatedAt
 }
 
 enum SituacaoMatricula {
@@ -95,37 +115,40 @@ model Matricula {
 // Renovação mensal da matrícula de um aluno: um pagamento (com comprovante)
 // que cobre uma ou mais modalidades. Gera uma Entrada por modalidade.
 model Renovacao {
-  id              String         @id @default(cuid())
-  alunoId         String
-  aluno           Aluno          @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  id                String             @id @default(cuid())
+  alunoId           String
+  aluno             Aluno              @relation(fields: [alunoId], references: [id], onDelete: Cascade)
   // Mês renovado (sempre dia 1).
-  competencia     DateTime       @db.Date
-  dataPagamento   DateTime       @db.Date
-  formaPagamento  FormaPagamento @default(PIX)
-  observacoes     String?
+  competencia       DateTime           @db.Date
+  dataPagamento     DateTime           @db.Date
+  formaPagamento    FormaPagamento     @default(PIX)
+  observacoes       String?
   // Comprovante de pagamento (opcional), guardado no próprio banco.
-  comprovanteNome String?
-  comprovanteTipo String?
-  comprovante     Bytes?
-  entradas        Entrada[]
-  criadoEm        DateTime       @default(now())
+  comprovanteNome   String?
+  comprovanteTipo   String?
+  comprovante       Bytes?
+  entradas          Entrada[]
+  comprovantesAluno ComprovanteAluno[]
+  criadoEm          DateTime           @default(now())
 
   @@index([competencia])
   @@index([alunoId, competencia])
 }
 
 model Profissional {
-  id           String         @id @default(cuid())
+  id           String             @id @default(cuid())
   nome         String
   funcao       String? // ex.: "Professora", "Coordenador"
-  cpf          String?        @unique
+  cpf          String?            @unique
   telefone     String?
   email        String?
-  ativo        Boolean        @default(true)
+  ativo        Boolean            @default(true)
   turmas       Turma[]
-  horarios     HorarioTurma[] @relation("InstrutoresHorario")
-  criadoEm     DateTime       @default(now())
-  atualizadoEm DateTime       @updatedAt
+  horarios     HorarioTurma[]     @relation("InstrutoresHorario")
+  usuario      Usuario?
+  relatorios   RelatorioEnviado[]
+  criadoEm     DateTime           @default(now())
+  atualizadoEm DateTime           @updatedAt
 }
 
 enum FormaPagamento {
@@ -271,26 +294,121 @@ model HorarioTurma {
 // Chamada: presença (ou falta) de um aluno numa aula (turma + dia + hora).
 // avulso = aluno que não é da turma, incluído só nessa aula.
 model Presenca {
-  id              String   @id @default(cuid())
+  id              String     @id @default(cuid())
   turmaId         String
-  turma           Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
-  data            DateTime @db.Date
+  turma           Turma      @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  data            DateTime   @db.Date
   hora            String // "HH:MM" (início da aula)
   alunoId         String
-  aluno           Aluno    @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  aluno           Aluno      @relation(fields: [alunoId], references: [id], onDelete: Cascade)
   // null = ainda não marcado (só acontece com avulso)
   presente        Boolean?
-  avulso          Boolean  @default(false)
+  avulso          Boolean    @default(false)
   // Aula experimental (aluno avulso que veio conhecer). Valor cobrado pela aula;
   // se for maior que zero, vira uma entrada (entradaId) no financeiro.
-  experimental    Boolean  @default(false)
+  experimental    Boolean    @default(false)
   valorCentavos   Int?
-  entradaId       String?  @unique
-  entrada         Entrada? @relation(fields: [entradaId], references: [id], onDelete: SetNull)
+  entradaId       String?    @unique
+  entrada         Entrada?   @relation(fields: [entradaId], references: [id], onDelete: SetNull)
+  // O aluno avisou pela área do aluno que está na aula (o professor confirma na chamada).
+  checkinEm       DateTime?
+  // Reposição: esta aula avulsa repõe outra que o aluno remarcou.
+  reposicaoId     String?    @unique
+  reposicao       Reposicao? @relation(fields: [reposicaoId], references: [id], onDelete: SetNull)
   registradoPorId String?
-  registradoPor   Usuario? @relation(fields: [registradoPorId], references: [id], onDelete: SetNull)
-  atualizadoEm    DateTime @updatedAt
+  registradoPor   Usuario?   @relation(fields: [registradoPorId], references: [id], onDelete: SetNull)
+  atualizadoEm    DateTime   @updatedAt
 
   @@unique([turmaId, data, hora, alunoId])
   @@index([data])
+}
+
+// Compromisso pessoal de um usuário na agenda (só ele vê).
+model Compromisso {
+  id          String   @id @default(cuid())
+  usuarioId   String
+  usuario     Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  titulo      String
+  data        DateTime @db.Date
+  horaInicio  String // "HH:MM"
+  horaFim     String // "HH:MM"
+  observacoes String?
+  criadoEm    DateTime @default(now())
+
+  @@index([usuarioId, data])
+}
+
+// Observações de uma aula (modalidade + dia + hora), escritas na lista de presença.
+model ObservacaoAula {
+  id           String   @id @default(cuid())
+  turmaId      String
+  turma        Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  data         DateTime @db.Date
+  hora         String // "HH:MM" (início da aula)
+  texto        String
+  atualizadoEm DateTime @updatedAt
+
+  @@unique([turmaId, data, hora])
+}
+
+// Relatório de um professor enviado pela administração/financeiro: cópia fixa do
+// relatório no momento do envio (o professor vê em "Relatórios").
+model RelatorioEnviado {
+  id             String       @id @default(cuid())
+  profissionalId String
+  profissional   Profissional @relation(fields: [profissionalId], references: [id], onDelete: Cascade)
+  periodo        String // ex.: "dezembro de 2026"
+  mesInicio      DateTime     @db.Date
+  dados          Json // DadosRelatorio
+  enviadoPorId   String?
+  enviadoPor     Usuario?     @relation(fields: [enviadoPorId], references: [id], onDelete: SetNull)
+  criadoEm       DateTime     @default(now())
+
+  @@index([profissionalId, criadoEm])
+}
+
+// ---------- Área do aluno ----------
+
+// Aula que o aluno avisou que não vai fazer. Dá direito a repor em outra aula do
+// MESMO MÊS; a aula escolhida é a Presenca ligada (sem ela, falta escolher).
+model Reposicao {
+  id       String    @id @default(cuid())
+  alunoId  String
+  aluno    Aluno     @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  // Aula que ele não vai fazer.
+  turmaId  String
+  turma    Turma     @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  data     DateTime  @db.Date
+  hora     String // "HH:MM"
+  destino  Presenca?
+  criadoEm DateTime  @default(now())
+
+  @@unique([alunoId, turmaId, data, hora])
+  @@index([turmaId, data])
+}
+
+enum StatusComprovante {
+  ENVIADO // aguardando a conferência da equipe
+  ACEITO
+  RECUSADO
+}
+
+// Comprovante enviado pelo aluno. A equipe confere e, ao renovar, ele vai para a Renovacao.
+model ComprovanteAluno {
+  id           String            @id @default(cuid())
+  alunoId      String
+  aluno        Aluno             @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  competencia  DateTime          @db.Date // mês pago (sempre dia 1)
+  observacoes  String?
+  arquivoNome  String
+  arquivoTipo  String
+  arquivo      Bytes
+  status       StatusComprovante @default(ENVIADO)
+  motivoRecusa String?
+  renovacaoId  String?
+  renovacao    Renovacao?        @relation(fields: [renovacaoId], references: [id], onDelete: SetNull)
+  criadoEm     DateTime          @default(now())
+
+  @@index([status])
+  @@index([alunoId, competencia])
 }

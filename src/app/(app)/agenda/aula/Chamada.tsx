@@ -66,6 +66,7 @@ export function Chamada({
 
   const presentes = linhas.filter((l) => l.presente === true).length;
   const faltas = linhas.filter((l) => l.presente === false).length;
+  const esperados = linhas.filter((l) => !l.remarcou);
   const naLista = useMemo(() => new Set(linhas.map((l) => l.alunoId)), [linhas]);
   const disponiveis = alunos.filter((a) => !naLista.has(a.id));
 
@@ -88,8 +89,8 @@ export function Chamada({
   }
 
   function todosPresentes() {
-    const ids = linhas.map((l) => l.alunoId);
-    setLinhas((ls) => ls.map((l) => (l.presente === null ? { ...l, presente: true } : l)));
+    const ids = esperados.map((l) => l.alunoId);
+    setLinhas((ls) => ls.map((l) => (l.presente === null && !l.remarcou ? { ...l, presente: true } : l)));
     executar(() => marcarTodosPresentes(turmaId, dia, hora, ids));
   }
 
@@ -141,13 +142,13 @@ export function Chamada({
         <Box>
           <Typography variant="overline" sx={{ fontWeight: 700, color: "text.secondary" }}>Lista de presença</Typography>
           <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }} useFlexGap>
-            <Chip size="small" label={capacidade ? `${linhas.length}/${capacidade} alunos` : `${linhas.length} alunos`} />
+            <Chip size="small" label={capacidade ? `${esperados.length}/${capacidade} alunos` : `${esperados.length} alunos`} />
             <Chip size="small" color="success" label={`${presentes} presentes`} />
             <Chip size="small" color="error" variant="outlined" label={`${faltas} faltas`} />
             {pendente && <Chip size="small" variant="outlined" label="Salvando..." />}
           </Stack>
         </Box>
-        <Button variant="outlined" startIcon={<DoneAll />} onClick={todosPresentes} disabled={linhas.every((l) => l.presente !== null)}>
+        <Button variant="outlined" startIcon={<DoneAll />} onClick={todosPresentes} disabled={esperados.every((l) => l.presente !== null)}>
           Marcar todos presentes
         </Button>
       </Stack>
@@ -179,9 +180,11 @@ export function Chamada({
                 <Typography variant="caption" color="text.secondary" sx={{ display: "block", textTransform: "uppercase", lineHeight: 1.2 }}>
                   {l.experimental
                     ? `Aula experimental${l.valorCentavos ? ` · R$ ${(l.valorCentavos / 100).toFixed(2).replace(".", ",")}` : l.valorCentavos === 0 ? " · gratuita" : ""}`
-                    : l.avulso ? "Avulso (só nesta aula)" : "Matriculado"}
+                    : l.reposicao ? "Reposição (só nesta aula)" : l.avulso ? "Avulso (só nesta aula)" : "Matriculado"}
                 </Typography>
                 <Typography sx={{ fontWeight: 500, overflowWrap: "anywhere" }}>{l.nome}</Typography>
+                {l.checkin && <Chip size="small" color="success" variant="outlined" label="Fez check-in" />}
+                {l.remarcou && <Chip size="small" color="warning" variant="outlined" label="Avisou que não vem" />}
               </Box>
               <ToggleButtonGroup
                 exclusive

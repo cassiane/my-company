@@ -25,9 +25,11 @@ import BadgeOutlined from "@mui/icons-material/BadgeOutlined";
 import TrendingUp from "@mui/icons-material/TrendingUp";
 import TrendingDown from "@mui/icons-material/TrendingDown";
 import AssessmentOutlined from "@mui/icons-material/AssessmentOutlined";
+import SendOutlined from "@mui/icons-material/SendOutlined";
 import ManageAccountsOutlined from "@mui/icons-material/ManageAccountsOutlined";
 import Logout from "@mui/icons-material/Logout";
 import SupportAgentOutlined from "@mui/icons-material/SupportAgentOutlined";
+import ReceiptLongOutlined from "@mui/icons-material/ReceiptLongOutlined";
 import CalendarMonthOutlined from "@mui/icons-material/CalendarMonthOutlined";
 import { SeloBeta } from "./SeloBeta";
 import type { Novidade } from "@/lib/novidades";
@@ -41,6 +43,7 @@ export function AppShell({
   papelNome,
   financeiro,
   admin,
+  aluno = false,
   sair,
   children,
 }: {
@@ -48,13 +51,18 @@ export function AppShell({
   papelNome: string;
   financeiro: boolean;
   admin: boolean;
+  /** Área do aluno: menu próprio, sem nada da equipe. */
+  aluno?: boolean;
   sair: () => Promise<void>;
   children: React.ReactNode;
 }) {
   const [aberto, setAberto] = useState(false);
   const caminho = usePathname();
 
-  const itens: Item[] = [
+  const itens: Item[] = aluno ? [
+    { href: "/aluno", texto: "Minhas aulas", icone: <CalendarMonthOutlined />, novidade: "areaAluno" },
+    { href: "/aluno/comprovantes", texto: "Comprovantes", icone: <ReceiptLongOutlined /> },
+  ] : [
     ...(financeiro ? [{ href: "/", texto: "Início", icone: <HomeOutlined /> }] : []),
     { href: "/agenda", texto: "Agenda", icone: <CalendarMonthOutlined />, novidade: "agenda" },
     ...(financeiro
@@ -66,14 +74,16 @@ export function AppShell({
           { href: "/entradas", texto: "Entradas", icone: <TrendingUp /> },
           { href: "/saidas", texto: "Saídas", icone: <TrendingDown /> },
           { href: "/relatorio", texto: "Relatório", icone: <AssessmentOutlined /> },
+          { href: "/relatorios", texto: "Relatórios enviados", icone: <SendOutlined />, novidade: "relatorios" as const },
         ]
       : []),
+    ...(!financeiro ? [{ href: "/relatorios", texto: "Relatórios", icone: <AssessmentOutlined />, novidade: "relatorios" as const }] : []),
     ...(admin ? [{ href: "/usuarios", texto: "Acessos", icone: <ManageAccountsOutlined /> }] : []),
     ...(financeiro ? [{ href: "/suporte", texto: "Suporte", icone: <SupportAgentOutlined />, novidade: "suporte" as const }] : []),
   ];
-  const inicio = financeiro ? "/" : "/agenda";
+  const inicio = aluno ? "/aluno" : financeiro ? "/" : "/agenda";
 
-  const ativo = (href: string) => (href === "/" ? caminho === "/" : caminho === href || caminho.startsWith(`${href}/`));
+  const ativo = (href: string) => (href === "/" || href === "/aluno" ? caminho === href : caminho === href || caminho.startsWith(`${href}/`));
 
   const menu = (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>

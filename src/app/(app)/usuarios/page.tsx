@@ -12,7 +12,7 @@ import { BotaoLink, Cabecalho, LinkTexto, Situacao } from "@/components/ui";
 export default async function UsuariosPage() {
   await exigirAdmin();
   const [usuarios, chave] = await Promise.all([
-    db.usuario.findMany({ orderBy: [{ ativo: "desc" }, { nome: "asc" }] }),
+    db.usuario.findMany({ where: { papel: { not: "ALUNO" } }, orderBy: [{ ativo: "desc" }, { nome: "asc" }] }),
     db.chaveAssistente.findFirst({ orderBy: { criadaEm: "desc" } }),
   ]);
   return (
@@ -21,7 +21,7 @@ export default async function UsuariosPage() {
         <BotaoLink href="/usuarios/novo" startIcon={<Add />}>Novo acesso</BotaoLink>
       </Cabecalho>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
-        Crie um login para cada professor ou pessoa do financeiro. Eles entram com o e-mail e a senha que você definir.
+        Crie um login para cada professor ou pessoa do financeiro. Eles entram com o e-mail e a senha que você definir. Os acessos de alunos ficam em Alunos.
       </Typography>
       <Tabela
         colunas={[{ titulo: "Nome" }, { titulo: "E-mail", esconderNoCelular: true }, { titulo: "Papel" }, { titulo: "Situação" }]}

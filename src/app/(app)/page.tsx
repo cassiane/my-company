@@ -1,7 +1,9 @@
+import Alert from "@mui/material/Alert";
+import Stack from "@mui/material/Stack";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import { db } from "@/lib/db";
-import { Indicador } from "@/components/ui";
+import { BotaoLink, Indicador } from "@/components/ui";
 import { exigirUsuario } from "@/lib/sessao";
 import { formatarReais } from "@/lib/rateio";
 import { paginaInicial, veFinanceiro } from "@/lib/token";
@@ -12,9 +14,11 @@ export default async function InicioPage() {
   const usuario = await exigirUsuario();
   // O professor não tem tela inicial: vai direto para a agenda.
   if (!veFinanceiro(usuario.papel)) redirect(paginaInicial(usuario.papel));
-  const [alunos, turmas] = await Promise.all([
+  const [alunos, turmas, registros, comprovantes] = await Promise.all([
     db.aluno.count({ where: { ativo: true } }),
     db.turma.count({ where: { ativa: true } }),
+    db.usuario.count({ where: { papel: "ALUNO", alunos: { none: {} } } }),
+    db.comprovanteAluno.count({ where: { status: "ENVIADO" } }),
   ]);
 
   let financeiro: { entradas: number; saidas: number; mes: string } | null = null;
@@ -31,6 +35,18 @@ export default async function InicioPage() {
   return (
     <>
       <Typography variant="h1" component="h1" sx={{ mb: 2 }}>Olá, {usuario.nome.split(" ")[0]}</Typography>
+      <Stack spacing={1} sx={{ mb: registros + comprovantes > 0 ? 2 : 0 }}>
+        {registros > 0 && (
+          <Alert severity="info" action={<BotaoLink href="/alunos/acessos" size="small" variant="text" color="inherit">Ver</BotaoLink>}>
+            {registros} registro(s) de aluno aguardando liberação
+          </Alert>
+        )}
+        {comprovantes > 0 && (
+          <Alert severity="info" action={<BotaoLink href="/matriculas/comprovantes" size="small" variant="text" color="inherit">Ver</BotaoLink>}>
+            {comprovantes} comprovante(s) de aluno para conferir
+          </Alert>
+        )}
+      </Stack>
       <Grid container spacing={2}>
         {financeiro && (
           <>

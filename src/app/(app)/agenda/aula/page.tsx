@@ -15,6 +15,8 @@ import { exigirUsuario } from "@/lib/sessao";
 import { textoParaData } from "@/lib/datas";
 import { DIAS_SEMANA, aconteceNoDia, corDaTurma, diaBr, diaDaSemana, lerDia, lerHora, montarChamada } from "@/lib/agenda";
 import { Chamada } from "./Chamada";
+import { ObservacoesAula } from "./ObservacoesAula";
+import { salvarObservacaoAula } from "../actions";
 
 export default async function AulaPage({
   searchParams,
@@ -41,17 +43,20 @@ export default async function AulaPage({
   });
   if (!turma) notFound();
 
-  const [registros, todosAlunos] = await Promise.all([
+  const [registros, todosAlunos, observacao, remarcaram] = await Promise.all([
     db.presenca.findMany({
       where: { turmaId: turma.id, data: textoParaData(dia)!, hora },
       include: { aluno: { select: { nome: true } } },
     }),
     db.aluno.findMany({ where: { ativo: true }, orderBy: { nome: "asc" }, select: { id: true, nome: true } }),
+    db.observacaoAula.findUnique({ where: { turmaId_data_hora: { turmaId: turma.id, data: textoParaData(dia)!, hora } } }),
+    db.reposicao.findMany({ where: { turmaId: turma.id, data: textoParaData(dia)!, hora }, select: { alunoId: true } }),
   ]);
 
   const linhas = montarChamada(
     turma.alunos.map((m) => m.aluno),
-    registros.map((r) => ({ alunoId: r.alunoId, nome: r.aluno.nome, presente: r.presente, avulso: r.avulso, experimental: r.experimental, valorCentavos: r.valorCentavos })),
+    registros.map((r) => ({ alunoId: r.alunoId, nome: r.aluno.nome, presente: r.presente, avulso: r.avulso, experimental: r.experimental, valorCentavos: r.valorCentavos, checkin: !!r.checkinEm, reposicao: !!r.reposicaoId })),
+    new Set(remarcaram.map((r) => r.alunoId)),
   );
   const horario = turma.horarios.find((h) => aconteceNoDia(h, dia));
   const horaFim = horario?.horaFim;
@@ -91,6 +96,7 @@ export default async function AulaPage({
           linhas={linhas}
           alunos={todosAlunos}
         />
+        <ObservacoesAula acao={salvarObservacaoAula.bind(null, turma.id, dia, hora)} texto={observacao?.texto ?? ""} />
       </Box>
     </>
   );

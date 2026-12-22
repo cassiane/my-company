@@ -3,7 +3,7 @@ import { paginaInicial, podeAcessar, veFinanceiro } from "./token";
 
 describe("podeAcessar", () => {
   it("professor só vê a agenda e a chamada", () => {
-    for (const c of ["/agenda", "/agenda/aula"]) {
+    for (const c of ["/agenda", "/agenda/aula", "/agenda/compromisso/novo", "/relatorios", "/relatorios/abc"]) {
       expect(podeAcessar("PROFESSOR", c)).toBe(true);
     }
     for (const c of ["/", "/suporte", "/suporte/novo", "/agenda/horarios", "/alunos", "/alunos/novo", "/turmas", "/turmas/abc", "/matriculas", "/entradas", "/saidas", "/profissionais", "/relatorio", "/usuarios", "/agendaX"]) {
@@ -31,6 +31,19 @@ describe("podeAcessar", () => {
       expect(podeAcessar(papel, "/suporte/quadro")).toBe(false);
     }
     expect(podeAcessar("ADMIN", "/suporte/quadro")).toBe(true);
+  });
+
+  it("aluno só vê a área do aluno, e a equipe não alcança pelo papel", () => {
+    for (const c of ["/aluno", "/aluno/comprovantes", "/aluno/remarcar"]) {
+      expect(podeAcessar("ALUNO", c)).toBe(true);
+      expect(podeAcessar("PROFESSOR", c)).toBe(false);
+      expect(podeAcessar("FINANCEIRO", c)).toBe(false);
+    }
+    for (const c of ["/", "/agenda", "/agenda/aula", "/alunos", "/alunos/acessos", "/matriculas", "/relatorios", "/suporte", "/usuarios"]) {
+      expect(podeAcessar("ALUNO", c)).toBe(false);
+    }
+    expect(paginaInicial("ALUNO")).toBe("/aluno");
+    expect(veFinanceiro("ALUNO")).toBe(false);
   });
 
   it("admin vê tudo", () => {
