@@ -40,6 +40,7 @@ export function Chamada({
   capacidade,
   linhas: linhasIniciais,
   alunos,
+  somenteLeitura,
 }: {
   turmaId: string;
   dia: string;
@@ -47,6 +48,8 @@ export function Chamada({
   capacidade: number | null;
   linhas: LinhaChamada[];
   alunos: { id: string; nome: string }[];
+  /** Aula de outro professor: mostra a lista sem deixar mudar. */
+  somenteLeitura: boolean;
 }) {
   const router = useRouter();
   const [linhas, setLinhas] = useState(linhasIniciais);
@@ -148,16 +151,18 @@ export function Chamada({
             {pendente && <Chip size="small" variant="outlined" label="Salvando..." />}
           </Stack>
         </Box>
-        <Button variant="outlined" startIcon={<DoneAll />} onClick={todosPresentes} disabled={esperados.every((l) => l.presente !== null)}>
-          Marcar todos presentes
-        </Button>
+        {!somenteLeitura && (
+          <Button variant="outlined" startIcon={<DoneAll />} onClick={todosPresentes} disabled={esperados.every((l) => l.presente !== null)}>
+            Marcar todos presentes
+          </Button>
+        )}
       </Stack>
 
       {erro && <Alert severity="error" sx={{ mb: 2 }}>{erro}</Alert>}
 
       {linhas.length === 0 ? (
         <Typography color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
-          Esta modalidade ainda não tem alunos matriculados. Use “Adicionar aluno” para incluir alguém nesta aula.
+          Esta modalidade ainda não tem alunos matriculados.{!somenteLeitura && " Use “Adicionar aluno” para incluir alguém nesta aula."}
         </Typography>
       ) : (
         <Stack spacing={1}>
@@ -188,6 +193,7 @@ export function Chamada({
               </Box>
               <ToggleButtonGroup
                 exclusive
+                disabled={somenteLeitura}
                 size="small"
                 value={l.presente === null ? null : l.presente ? "p" : "f"}
                 onChange={(_, v: "p" | "f" | null) => marcar(l.alunoId, v === null ? null : v === "p")}
@@ -213,7 +219,7 @@ export function Chamada({
                   <Box component="span" sx={{ display: { xs: "none", sm: "inline" }, ml: 0.5 }}>Falta</Box>
                 </ToggleButton>
               </ToggleButtonGroup>
-              {l.avulso && (
+              {l.avulso && !somenteLeitura && (
                 <IconButton size="small" onClick={() => remover(l.alunoId)} aria-label={`Tirar ${l.nome} desta aula`} title="Tirar desta aula">
                   <PersonRemoveOutlined fontSize="small" />
                 </IconButton>
@@ -223,16 +229,18 @@ export function Chamada({
         </Stack>
       )}
 
-      <Button
-        fullWidth
-        variant="contained"
-        size="large"
-        startIcon={<PersonAddAlt />}
-        onClick={() => setAdicionando(true)}
-        sx={{ mt: 2, borderRadius: 6 }}
-      >
-        Adicionar aluno
-      </Button>
+      {!somenteLeitura && (
+        <Button
+          fullWidth
+          variant="contained"
+          size="large"
+          startIcon={<PersonAddAlt />}
+          onClick={() => setAdicionando(true)}
+          sx={{ mt: 2, borderRadius: 6 }}
+        >
+          Adicionar aluno
+        </Button>
+      )}
 
       <Dialog open={adicionando} onClose={fecharInclusao} fullWidth maxWidth="sm">
         <DialogTitle>Adicionar aluno nesta aula</DialogTitle>

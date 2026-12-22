@@ -7,8 +7,10 @@ import { exigirFinanceiro, exigirUsuario } from "@/lib/sessao";
 import { textoParaData } from "@/lib/datas";
 import { conferirFaixas, diaBr, lerDia, lerHora, type Faixa } from "@/lib/agenda";
 import { reaisParaCentavos } from "@/lib/dinheiro";
+import { AVISO_OUTRO_PROFESSOR } from "@/lib/chamada";
+import { podeNaAula } from "@/lib/permissaoChamada";
 
-/** Todos fazem a chamada; só financeiro e administração editam horários e modalidades. */
+/** O professor faz a chamada das aulas dele; financeiro e administração, de todas, e só eles editam horários e modalidades. */
 
 function lerHorario(form: FormData) {
   const diaSemana = Number(texto(form, "diaSemana"));
@@ -61,6 +63,7 @@ function lerAula(turmaId: string, dia: string, hora: string) {
 export async function marcarPresenca(turmaId: string, dia: string, hora: string, alunoId: string, presente: boolean | null) {
   const usuario = await exigirUsuario();
   const aula = lerAula(turmaId, dia, hora);
+  if (!(await podeNaAula(usuario, turmaId, dia, aula.hora))) throw new Error(AVISO_OUTRO_PROFESSOR);
   await db.presenca.upsert({
     where: { turmaId_data_hora_alunoId: { ...aula, alunoId } },
     create: { ...aula, alunoId, presente, registradoPorId: usuario.usuarioId },
@@ -73,6 +76,7 @@ export async function marcarPresenca(turmaId: string, dia: string, hora: string,
 export async function marcarTodosPresentes(turmaId: string, dia: string, hora: string, alunoIds: string[]) {
   const usuario = await exigirUsuario();
   const aula = lerAula(turmaId, dia, hora);
+  if (!(await podeNaAula(usuario, turmaId, dia, aula.hora))) throw new Error(AVISO_OUTRO_PROFESSOR);
   const existentes = await db.presenca.findMany({ where: { ...aula, alunoId: { in: alunoIds } } });
   const comRegistro = new Map(existentes.map((p) => [p.alunoId, p]));
   await db.$transaction([
@@ -105,6 +109,7 @@ export interface InclusaoAula {
 export async function adicionarNaAula(turmaId: string, dia: string, hora: string, dados: InclusaoAula): Promise<{ erro?: string }> {
   const usuario = await exigirUsuario();
   const aula = lerAula(turmaId, dia, hora);
+  if (!(await podeNaAula(usuario, turmaId, dia, aula.hora))) return { erro: AVISO_OUTRO_PROFESSOR };
 
   let valorCentavos: number | null = null;
   if (dados.experimental) {
@@ -153,8 +158,9 @@ export async function adicionarNaAula(turmaId: string, dia: string, hora: string
 
 /** Tira um aluno avulso (ou experimental) da aula; a entrada da aula experimental também sai. */
 export async function removerAvulso(turmaId: string, dia: string, hora: string, alunoId: string) {
-  await exigirUsuario();
+  const usuario = await exigirUsuario();
   const aula = lerAula(turmaId, dia, hora);
+  if (!(await podeNaAula(usuario, turmaId, dia, aula.hora))) throw new Error(AVISO_OUTRO_PROFESSOR);
   const p = await db.presenca.findUnique({ where: { turmaId_data_hora_alunoId: { ...aula, alunoId } } });
   if (!p?.avulso) return;
   await db.$transaction([
@@ -240,8 +246,9 @@ export async function salvarObservacaoAula(
   _: EstadoForm,
   form: FormData,
 ): Promise<EstadoForm & { salvo?: boolean }> {
-  await exigirUsuario();
+  const usuario = await exigirUsuario();
   const aula = lerAula(turmaId, dia, hora);
+  if (!(await podeNaAula(usuario, turmaId, dia, aula.hora))) return { erro: AVISO_OUTRO_PROFESSOR };
   const obs = texto(form, "observacoes");
   if (obs) {
     await db.observacaoAula.upsert({

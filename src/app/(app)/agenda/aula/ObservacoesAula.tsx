@@ -12,11 +12,22 @@ import type { EstadoForm } from "@/lib/form";
 export function ObservacoesAula({
   acao,
   texto,
+  somenteLeitura,
 }: {
   acao: (estado: EstadoForm, form: FormData) => Promise<EstadoForm & { salvo?: boolean }>;
   texto: string;
+  somenteLeitura: boolean;
 }) {
   const [estado, enviar, enviando] = useActionState(acao, undefined);
+  if (somenteLeitura) {
+    if (!texto) return null;
+    return (
+      <Paper sx={{ p: { xs: 1.5, sm: 2.5 }, mt: 2 }}>
+        <Typography variant="h6" component="h2" sx={{ fontWeight: 600, mb: 1 }}>Observações</Typography>
+        <Typography sx={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{texto}</Typography>
+      </Paper>
+    );
+  }
   return (
     <Paper sx={{ p: { xs: 1.5, sm: 2.5 }, mt: 2 }}>
       <form action={enviar}>

@@ -48,7 +48,7 @@ export function UsuarioCampos({ usuario, profissionais }: { usuario?: Usuario; p
           name="profissionalId"
           label="Profissional (para professores)"
           defaultValue={usuario?.profissionalId ?? ""}
-          helperText="Liga este acesso ao cadastro do professor, para ele ver os relatórios enviados a ele."
+          helperText="Liga este acesso ao cadastro do professor, para ele fazer a chamada só das aulas dele e ver os relatórios enviados a ele."
         >
           <MenuItem value="">Nenhum</MenuItem>
           {profissionais.map((p) => (
