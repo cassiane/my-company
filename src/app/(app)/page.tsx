@@ -10,10 +10,11 @@ import { formatarReais } from "@/lib/rateio";
 import { paginaInicial, veFinanceiro } from "@/lib/token";
 import { redirect } from "next/navigation";
 import { formatarMes, inicioDoMesSeguinte, mesAtual, mesParaData } from "@/lib/datas";
+import { InicioProfessor } from "./InicioProfessor";
 
 export default async function InicioPage() {
   const usuario = await exigirUsuario();
-  // O professor não tem tela inicial: vai direto para a agenda.
+  if (usuario.papel === "PROFESSOR") return <InicioProfessor usuario={usuario} />;
   if (!veFinanceiro(usuario.papel)) redirect(paginaInicial(usuario.papel));
   const [alunos, turmas, registros, comprovantes, senhasEquipe, senhasAlunos] = await Promise.all([
     db.aluno.count({ where: { ativo: true } }),

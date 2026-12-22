@@ -32,7 +32,7 @@ export async function atualizarEntrada(id: string, _: EstadoForm, form: FormData
   await exigirFinanceiro();
   const atual = await db.entrada.findUnique({ where: { id }, select: { renovacaoId: true, presenca: { select: { id: true } } } });
   if (!atual) return { erro: "Entrada não encontrada." };
-  if (atual.renovacaoId || atual.presenca) return { erro: "Esta entrada veio de uma matrícula ou aula experimental e não é editada aqui." };
+  if (atual.renovacaoId || atual.presenca) return { erro: "Esta entrada veio de uma matrícula ou da chamada e não é editada aqui." };
   const lido = lerEntrada(form);
   if ("erro" in lido) return { erro: lido.erro };
   await db.entrada.update({ where: { id }, data: lido.dados });

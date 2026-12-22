@@ -90,20 +90,22 @@ export async function marcarTodosPresentes(turmaId: string, dia: string, hora: s
   revalidatePath("/agenda", "layout");
 }
 
+export type TipoInclusao = "experimental" | "particular" | "avulso";
+
 export interface InclusaoAula {
   /** Aluno já cadastrado... */
   alunoId?: string;
   /** ...ou um aluno novo (só o nome e, se quiser, o telefone). */
   nomeNovo?: string;
   telefone?: string;
-  experimental: boolean;
-  /** Valor da aula experimental, em reais ("40,00"). */
+  tipo: TipoInclusao;
+  /** Valor da aula experimental ou particular, em reais ("40,00"). */
   valor?: string;
 }
 
 /**
  * Inclui um aluno que não é da modalidade só nesta aula (já com presença).
- * Na aula experimental, o valor cobrado é obrigatório; se for maior que zero,
+ * Na aula experimental ou particular, o valor cobrado é obrigatório; se for maior que zero,
  * vira uma entrada no financeiro (mês da aula).
  */
 export async function adicionarNaAula(turmaId: string, dia: string, hora: string, dados: InclusaoAula): Promise<{ erro?: string }> {
@@ -112,10 +114,13 @@ export async function adicionarNaAula(turmaId: string, dia: string, hora: string
   if (!(await podeNaAula(usuario, turmaId, dia, aula.hora))) return { erro: AVISO_OUTRO_PROFESSOR };
 
   let valorCentavos: number | null = null;
-  if (dados.experimental) {
+  const experimental = dados.tipo === "experimental";
+  const particular = dados.tipo === "particular";
+  const nomeAula = particular ? "Aula particular" : "Aula experimental";
+  if (experimental || particular) {
     const v = (dados.valor ?? "").trim();
     valorCentavos = v === "0" || v === "0,00" ? 0 : reaisParaCentavos(v);
-    if (valorCentavos === null) return { erro: "Informe o valor da aula experimental (use 0 se for gratuita)." };
+    if (valorCentavos === null) return { erro: `Informe o valor da ${nomeAula.toLowerCase()} (use 0 se for gratuita).` };
   }
 
   let alunoId = dados.alunoId ?? "";
@@ -128,12 +133,12 @@ export async function adicionarNaAula(turmaId: string, dia: string, hora: string
   await db.$transaction(async (tx) => {
     if (!alunoId) {
       const novo = await tx.aluno.create({
-        data: { nome: nomeNovo, telefone: (dados.telefone ?? "").trim() || null, observacoes: dados.experimental ? `Aula experimental em ${diaBr(dia)}` : null },
+        data: { nome: nomeNovo, telefone: (dados.telefone ?? "").trim() || null, observacoes: experimental || particular ? `${nomeAula} em ${diaBr(dia)}` : null },
       });
       alunoId = novo.id;
     }
     let entradaId: string | null = null;
-    if (dados.experimental && valorCentavos) {
+    if (valorCentavos) {
       const entrada = await tx.entrada.create({
         data: {
           alunoId,
@@ -142,13 +147,13 @@ export async function adicionarNaAula(turmaId: string, dia: string, hora: string
           dataPagamento: aula.data,
           valorCentavos,
           formaPagamento: "OUTRO",
-          observacoes: `Aula experimental em ${diaBr(dia)} ${hora} (lançada por ${usuario.nome})`,
+          observacoes: `${nomeAula} em ${diaBr(dia)} ${hora} (lançada por ${usuario.nome})`,
         },
       });
       entradaId = entrada.id;
     }
     await tx.presenca.create({
-      data: { ...aula, alunoId, presente: true, avulso: true, experimental: dados.experimental, valorCentavos, entradaId, registradoPorId: usuario.usuarioId },
+      data: { ...aula, alunoId, presente: true, avulso: true, experimental, particular, valorCentavos, entradaId, registradoPorId: usuario.usuarioId },
     });
   });
   revalidatePath("/agenda", "layout");
@@ -156,7 +161,7 @@ export async function adicionarNaAula(turmaId: string, dia: string, hora: string
   return {};
 }
 
-/** Tira um aluno avulso (ou experimental) da aula; a entrada da aula experimental também sai. */
+/** Tira um aluno avulso (ou experimental, ou particular) da aula; a entrada gerada por ela também sai. */
 export async function removerAvulso(turmaId: string, dia: string, hora: string, alunoId: string) {
   const usuario = await exigirUsuario();
   const aula = lerAula(turmaId, dia, hora);

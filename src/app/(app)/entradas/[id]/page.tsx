@@ -19,16 +19,17 @@ export default async function EditarEntradaPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const entrada = await db.entrada.findUnique({
     where: { id },
-    include: { aluno: { select: { nome: true } }, turma: { select: { nome: true } }, presenca: { select: { id: true } } },
+    include: { aluno: { select: { nome: true } }, turma: { select: { nome: true } }, presenca: { select: { particular: true } } },
   });
   if (!entrada) notFound();
 
-  // Mensalidade de matrícula ou aula experimental: só leitura aqui.
+  // Mensalidade de matrícula ou aula experimental/particular: só leitura aqui.
   if (entrada.renovacaoId || entrada.presenca) {
     const daMatricula = Boolean(entrada.renovacaoId);
+    const nomeAula = entrada.presenca?.particular ? "Aula particular" : "Aula experimental";
     return (
       <>
-        <Cabecalho titulo={daMatricula ? "Mensalidade" : "Aula experimental"}>
+        <Cabecalho titulo={daMatricula ? "Mensalidade" : nomeAula}>
           {daMatricula && entrada.alunoId && <BotaoLink href={`/matriculas/aluno/${entrada.alunoId}`}>Ver matrícula</BotaoLink>}
         </Cabecalho>
         <Cartao>
@@ -36,7 +37,7 @@ export default async function EditarEntradaPage({ params }: { params: Promise<{ 
             <Alert severity="info">
               {daMatricula
                 ? "Esta mensalidade veio da renovação da matrícula. Para corrigir, desfaça a renovação na tela Matrículas."
-                : "Esta entrada veio de uma aula experimental registrada na chamada. Para desfazer, tire o aluno da aula na agenda."}
+                : `Esta entrada veio de uma ${nomeAula.toLowerCase()} registrada na chamada. Para desfazer, tire o aluno da aula na agenda.`}
             </Alert>
             <Typography><b>Aluno:</b> {entrada.aluno?.nome ?? "—"}</Typography>
             <Typography><b>Modalidade:</b> {entrada.turma?.nome ?? "—"}</Typography>

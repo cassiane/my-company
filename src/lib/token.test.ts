@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { paginaInicial, podeAcessar, veFinanceiro } from "./token";
 
 describe("podeAcessar", () => {
-  it("professor só vê a agenda e a chamada", () => {
-    for (const c of ["/agenda", "/agenda/aula", "/agenda/compromisso/novo", "/relatorios", "/relatorios/abc"]) {
+  it("professor só vê a página inicial, a agenda e os relatórios", () => {
+    for (const c of ["/", "/agenda", "/agenda/aula", "/agenda/compromisso/novo", "/relatorios", "/relatorios/abc"]) {
       expect(podeAcessar("PROFESSOR", c)).toBe(true);
     }
-    for (const c of ["/", "/suporte", "/suporte/novo", "/agenda/horarios", "/alunos", "/alunos/novo", "/turmas", "/turmas/abc", "/matriculas", "/entradas", "/saidas", "/profissionais", "/relatorio", "/usuarios", "/agendaX"]) {
+    for (const c of ["/suporte", "/suporte/novo", "/agenda/horarios", "/alunos", "/alunos/novo", "/turmas", "/turmas/abc", "/matriculas", "/entradas", "/saidas", "/profissionais", "/relatorio", "/usuarios", "/agendaX"]) {
       expect(podeAcessar("PROFESSOR", c)).toBe(false);
     }
   });
@@ -18,8 +18,8 @@ describe("podeAcessar", () => {
     expect(podeAcessar("FINANCEIRO", "/usuarios")).toBe(false);
   });
 
-  it("professor entra direto na agenda", () => {
-    expect(paginaInicial("PROFESSOR")).toBe("/agenda");
+  it("professor e financeiro entram na página inicial", () => {
+    expect(paginaInicial("PROFESSOR")).toBe("/");
     expect(paginaInicial("FINANCEIRO")).toBe("/");
   });
 

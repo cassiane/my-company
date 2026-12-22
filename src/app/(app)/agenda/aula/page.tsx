@@ -62,7 +62,7 @@ export default async function AulaPage({
   const linhas = montarChamada(
     // Só quem frequenta este horário (aula extra, sem horário fixo: todos da modalidade).
     turma.alunos.filter((m) => !horario || frequentaHorario(m.horarios, horario.id)).map((m) => m.aluno),
-    registros.map((r) => ({ alunoId: r.alunoId, nome: r.aluno.nome, presente: r.presente, avulso: r.avulso, experimental: r.experimental, valorCentavos: r.valorCentavos, checkin: !!r.checkinEm, reposicao: !!r.reposicaoId })),
+    registros.map((r) => ({ alunoId: r.alunoId, nome: r.aluno.nome, presente: r.presente, avulso: r.avulso, experimental: r.experimental, particular: r.particular, valorCentavos: r.valorCentavos, checkin: !!r.checkinEm, reposicao: !!r.reposicaoId })),
     new Set(remarcaram.map((r) => r.alunoId)),
   );
   const horaFim = horario?.horaFim;
