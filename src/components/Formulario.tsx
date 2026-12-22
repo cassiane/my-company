@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
@@ -17,7 +17,15 @@ export function Formulario({
 }) {
   const [estado, enviar, enviando] = useActionState(acao, undefined);
   return (
-    <form action={enviar}>
+    <form
+      action={enviar}
+      onSubmit={(e) => {
+        // Sem isto o React limpa os campos depois do envio, mesmo quando volta com erro.
+        e.preventDefault();
+        const dados = new FormData(e.currentTarget);
+        startTransition(() => enviar(dados));
+      }}
+    >
       <Stack spacing={2.5}>
         {estado?.erro && <Alert severity="error">{estado.erro}</Alert>}
         {children}

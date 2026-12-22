@@ -5,28 +5,56 @@ import Grid from "@mui/material/Grid";
 import InputAdornment from "@mui/material/InputAdornment";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import { hojeSP } from "@/lib/agenda";
 import { centavosParaCampo } from "@/lib/dinheiro";
+import { cabeNoCadastro, frequenciaDe, horariosVigentes, type HorarioAgenda } from "@/lib/horariosModalidade";
+import { resumoHorarios } from "@/lib/modalidades";
 import { CampoFoto } from "@/components/CampoFoto";
+import { LinkTexto } from "@/components/ui";
+import { CampoDiasHora } from "./CampoDiasHora";
 
 export function TurmaCampos({
   turma,
   profissionais,
   mostrarValor,
   foto = null,
+  horarios = [],
 }: {
   turma?: Turma;
   profissionais: { id: string; nome: string }[];
   mostrarValor: boolean;
   /** Endereço da foto atual. */
   foto?: string | null;
+  /** Horários da modalidade na agenda. */
+  horarios?: HorarioAgenda[];
 }) {
+  const hoje = hojeSP();
+  const vigentes = horariosVigentes(horarios, hoje);
   return (
     <Grid container spacing={2}>
       <Grid size={12}>
         <TextField id="nome" name="nome" label="Nome" required defaultValue={turma?.nome} placeholder="Ex.: Ballet Infantil" />
       </Grid>
-      <Grid size={{ xs: 12, sm: 6 }}>
-        <TextField id="diasHorario" name="diasHorario" label="Dias e horário" defaultValue={turma?.diasHorario ?? ""} placeholder="Seg e Qua, 18h às 19h" />
+      <Grid size={12}>
+        {cabeNoCadastro(vigentes) ? (
+          <CampoDiasHora
+            dias={vigentes.map((h) => h.diaSemana)}
+            inicio={vigentes[0]?.horaInicio ?? ""}
+            fim={vigentes[0]?.horaFim ?? ""}
+            frequencia={vigentes[0] ? frequenciaDe(vigentes[0]) : "SEMANAL"}
+            desde={vigentes[0]?.dataInicio && frequenciaDe(vigentes[0]) !== "SEMANAL" ? vigentes[0].dataInicio.toISOString().slice(0, 10) : hoje}
+            textoAntigo={vigentes.length ? null : (turma?.diasHorario ?? null)}
+          />
+        ) : (
+          <>
+            <Typography sx={{ fontWeight: 600 }}>Dias e horário</Typography>
+            {resumoHorarios(vigentes, hoje).map((l) => <Typography key={l} variant="body2">{l}</Typography>)}
+            <Typography variant="body2" color="text.secondary">
+              Esta modalidade tem horários diferentes entre si. Para mudar, use os <LinkTexto href="/agenda/horarios">Horários da agenda</LinkTexto>.
+            </Typography>
+          </>
+        )}
       </Grid>
       <Grid size={{ xs: 12, sm: 6 }}>
         <TextField select id="profissionalId" name="profissionalId" label="Profissional responsável" defaultValue={turma?.profissionalId ?? ""}>
@@ -55,6 +83,19 @@ export function TurmaCampos({
             placeholder="150,00"
             defaultValue={centavosParaCampo(turma?.mensalidadeCentavos)}
             helperText="Já vem preenchido ao lançar uma mensalidade desta modalidade."
+            slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
+          />
+        </Grid>
+      )}
+      {mostrarValor && (
+        <Grid size={{ xs: 12, sm: 6 }}>
+          <TextField
+            id="experimental"
+            name="experimental"
+            label="Valor da aula experimental"
+            placeholder="40,00"
+            defaultValue={centavosParaCampo(turma?.experimentalCentavos)}
+            helperText="Use 0 se for gratuita. Vazio, o aluno vê “a combinar”."
             slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
           />
         </Grid>

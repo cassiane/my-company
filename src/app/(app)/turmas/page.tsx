@@ -1,10 +1,14 @@
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import Add from "@mui/icons-material/Add";
+import { hojeSP } from "@/lib/agenda";
 import { db } from "@/lib/db";
+import { horariosDaModalidade, professoresDaModalidade } from "@/lib/modalidades";
 import { exigirFinanceiro } from "@/lib/sessao";
 import { veFinanceiro } from "@/lib/token";
 import { formatarReais } from "@/lib/rateio";
@@ -20,9 +24,12 @@ export default async function TurmasPage({ searchParams }: { searchParams: Promi
     orderBy: { nome: "asc" },
     include: {
       profissional: { select: { nome: true } },
+      horarios: { select: { diaSemana: true, horaInicio: true, horaFim: true, quinzenal: true, mensal: true, dataFim: true, instrutores: { select: { nome: true }, orderBy: { nome: "asc" } } } },
       _count: { select: { alunos: { where: { situacao: "ATIVA", aluno: { ativo: true } } } } },
     },
   });
+
+  const hoje = hojeSP();
 
   return (
     <>
@@ -43,21 +50,28 @@ export default async function TurmasPage({ searchParams }: { searchParams: Promi
         colunas={[
           { titulo: "Modalidade" },
           { titulo: "Dias e horário", esconderNoCelular: true },
-          { titulo: "Profissional", esconderNoCelular: true },
+          { titulo: "Professor", esconderNoCelular: true },
           ...(mostrarValor ? [{ titulo: "Mensalidade", direita: true }] : []),
           { titulo: "Matrículas ativas", direita: true },
         ]}
         vazio="Nenhuma modalidade encontrada."
-        linhas={turmas.map((t) => [
-          <Stack key="n" direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
-            <LinkTexto href={`/turmas/${t.id}`}>{t.nome}</LinkTexto>
-            {!t.ativa && <Situacao ativo={false} nao="Inativa" />}
-          </Stack>,
-          t.diasHorario,
-          t.profissional?.nome,
+        linhas={turmas.map((t) => {
+          const professores = professoresDaModalidade(t, hoje);
+          return [
+          <Box key="n">
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+              <LinkTexto href={`/turmas/${t.id}`}>{t.nome}</LinkTexto>
+              {!t.ativa && <Situacao ativo={false} nao="Inativa" />}
+            </Stack>
+            {/* No celular a coluna Professor some: o nome vai embaixo da modalidade. */}
+            {professores && <Typography variant="body2" color="text.secondary" sx={{ display: { md: "none" } }}>{professores}</Typography>}
+          </Box>,
+          horariosDaModalidade(t, hoje).map((l) => <div key={l}>{l}</div>),
+          professores,
           ...(mostrarValor ? [t.mensalidadeCentavos != null ? formatarReais(t.mensalidadeCentavos) : "—"] : []),
           <LinkTexto key="q" href={`/turmas/${t.id}`}>{t._count.alunos}</LinkTexto>,
-        ])}
+          ];
+        })}
       />
     </>
   );

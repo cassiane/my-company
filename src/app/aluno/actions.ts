@@ -2,14 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { chaveAula, lerDia, lerHora } from "@/lib/agenda";
-import { jaComecou, podeFazerCheckin } from "@/lib/areaAluno";
+import { chaveAula, diaBr, lerDia, lerHora } from "@/lib/agenda";
+import { jaComecou, podeFazerCheckin, sugerirAluno } from "@/lib/areaAluno";
 import { mesParaData, textoParaData } from "@/lib/datas";
 import { db } from "@/lib/db";
 import { texto, textoOuNulo, type EstadoForm } from "@/lib/form";
 import { validarComprovante } from "@/lib/matriculas";
 import { exigirAluno } from "@/lib/sessao";
-import { agoraSP, buscarAula, opcoesReposicao } from "./dados";
+import { agoraSP, buscarAula, opcoesExperimental, opcoesReposicao, semExperimental } from "./dados";
 
 /** Toda ação confere se o aluno pertence ao acesso logado. */
 async function meuAluno(alunoId: string) {
@@ -108,6 +108,65 @@ export async function desfazerRemarcacao(id: string): Promise<EstadoForm> {
   await db.$transaction([db.presenca.deleteMany({ where: { reposicaoId: id } }), db.reposicao.delete({ where: { id } })]);
   atualizarTelas();
   redirect("/aluno/aulas?ok=desfeita");
+}
+
+/**
+ * Marca a aula experimental, sem aprovação: já aparece na agenda do professor. Quem se
+ * registrou e ainda não foi liberado também pode; o cadastro de aluno é criado aqui.
+ */
+export async function marcarExperimental(alunoId: string | null, turmaId: string, dia: string, hora: string): Promise<EstadoForm> {
+  const { usuarioId, alunos } = await exigirAluno();
+  const d = lerDia(dia);
+  const h = lerHora(hora);
+  if (!d || !h) return { erro: "Escolha a data e o horário." };
+  if (alunos.length ? !alunos.some((a) => a.id === alunoId) : alunoId) return { erro: "Escolha o aluno." };
+
+  const erro = await db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`experimental|${usuarioId}`}))`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`aula|${chaveAula(turmaId, d, h)}`}))`;
+    const [opcao] = await opcoesExperimental(turmaId, { dia: d, hora: h }, tx);
+    if (!opcao) return "Esta aula não está mais disponível. Escolha outra data.";
+    let id = alunoId;
+    if (!id) {
+      const usuario = await tx.usuario.findUniqueOrThrow({ where: { id: usuarioId }, include: { alunos: { select: { id: true } } } });
+      if (usuario.alunos.length) return "Seu acesso acabou de ser liberado. Recarregue a página.";
+      // Pode já ser aluno da escola: quem liga ao cadastro certo é a equipe.
+      const livres = await tx.aluno.findMany({ where: { ativo: true }, select: { nome: true, email: true, telefone: true } });
+      if (sugerirAluno(usuario, livres)) return "A escola precisa liberar o seu registro antes. Fale com a escola.";
+      const novo = await tx.aluno.create({
+        data: {
+          nome: usuario.nome,
+          email: usuario.email,
+          telefone: usuario.telefone,
+          dataNascimento: usuario.dataNascimento,
+          usuarioId,
+          observacoes: `Aula experimental de ${opcao.turmaNome} em ${diaBr(d)} (marcada pelo app)`,
+        },
+      });
+      id = novo.id;
+    }
+    if ((await semExperimental(id, tx)).has(turmaId)) return "Você já fez ou já marcou aula experimental desta modalidade.";
+    const chave = { turmaId, data: textoParaData(d)!, hora: h, alunoId: id };
+    if (await tx.presenca.findUnique({ where: { turmaId_data_hora_alunoId: chave } })) return "Você já está nesta aula.";
+    const turma = await tx.turma.findUniqueOrThrow({ where: { id: turmaId }, select: { experimentalCentavos: true } });
+    await tx.presenca.create({ data: { ...chave, avulso: true, experimental: true, valorCentavos: turma.experimentalCentavos, agendadaEm: new Date() } });
+    return null;
+  });
+  if (erro) return { erro };
+  atualizarTelas();
+  revalidatePath("/alunos", "layout");
+  redirect("/aluno?ok=experimental");
+}
+
+/** Desmarca a aula experimental que ainda não começou. */
+export async function cancelarExperimental(id: string): Promise<EstadoForm> {
+  const { alunos } = await exigirAluno();
+  const p = await db.presenca.findFirst({ where: { id, agendadaEm: { not: null }, alunoId: { in: alunos.map((a) => a.id) } } });
+  if (!p) return { erro: "Aula não encontrada." };
+  if (p.presente !== null || jaComecou({ dia: paraDia(p.data), hora: p.hora }, agoraSP())) return { erro: "A aula já começou e não pode mais ser desmarcada." };
+  await db.presenca.delete({ where: { id } });
+  atualizarTelas();
+  return undefined;
 }
 
 /** Comprovantes sem conferência que um aluno pode ter ao mesmo tempo. */

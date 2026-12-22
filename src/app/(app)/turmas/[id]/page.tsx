@@ -19,6 +19,7 @@ export default async function EditarTurmaPage({ params }: { params: Promise<{ id
   const turma = await db.turma.findUnique({
     where: { id },
     include: {
+      horarios: true,
       foto: { select: { atualizadoEm: true } },
       alunos: {
         where: { situacao: { not: "CANCELADA" } },
@@ -43,7 +44,7 @@ export default async function EditarTurmaPage({ params }: { params: Promise<{ id
       </Cabecalho>
       <Cartao>
         <Formulario acao={atualizarTurma.bind(null, id)}>
-          <TurmaCampos turma={turma} profissionais={profissionais} mostrarValor foto={enderecoFoto(`/turmas/${id}/foto`, turma.foto)} />
+          <TurmaCampos turma={turma} profissionais={profissionais} mostrarValor horarios={turma.horarios} foto={enderecoFoto(`/turmas/${id}/foto`, turma.foto)} />
         </Formulario>
       </Cartao>
       <Paper sx={{ p: { xs: 2, sm: 3 }, mt: 2, maxWidth: 720 }}>

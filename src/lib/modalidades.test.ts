@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { FOTO_MAX_BYTES, resumoHorarios, validarFoto } from "./modalidades";
+import { FOTO_MAX_BYTES, horariosDaModalidade, professoresDaModalidade, resumoHorarios, validarFoto } from "./modalidades";
 
 const h = (diaSemana: number, horaInicio: string, horaFim: string | null = null, dataFim: Date | null = null) => ({ diaSemana, horaInicio, horaFim, dataFim });
 
 describe("resumoHorarios", () => {
   it("mostra o dia e a faixa de hora", () => {
     expect(resumoHorarios([h(4, "18:00", "19:00")], "2026-12-22")).toEqual(["Quintas, 18:00 às 19:00"]);
+  });
+
+  it("avisa quando não é toda semana", () => {
+    expect(resumoHorarios([{ ...h(6, "10:00"), mensal: true }], "2026-12-22")).toEqual(["Sábados, 10:00 (mensal)"]);
   });
 
   it("junta os dias da mesma faixa, de segunda a domingo", () => {
@@ -19,6 +23,29 @@ describe("resumoHorarios", () => {
     const fim = new Date("2026-12-21T00:00:00Z");
     expect(resumoHorarios([h(1, "18:00"), h(1, "18:00"), h(2, "10:00", null, fim)], "2026-12-22")).toEqual(["Segundas, 18:00"]);
     expect(resumoHorarios([h(2, "10:00", null, fim)], "2026-12-21")).toEqual(["Terças, 10:00"]);
+  });
+});
+
+describe("horariosDaModalidade", () => {
+  it("a agenda vale mais que o texto antigo do cadastro", () => {
+    expect(horariosDaModalidade({ diasHorario: "Seg, 18h", horarios: [h(2, "10:00")] }, "2026-12-22")).toEqual(["Terças, 10:00"]);
+    expect(horariosDaModalidade({ diasHorario: "Seg, 18h", horarios: [] }, "2026-12-22")).toEqual(["Seg, 18h"]);
+    expect(horariosDaModalidade({ diasHorario: null, horarios: [] }, "2026-12-22")).toEqual([]);
+  });
+});
+
+describe("professoresDaModalidade", () => {
+  const laura = { nome: "Laura" };
+  const caroline = { nome: "Caroline" };
+  it("usa o responsável quando o horário não tem instrutor", () => {
+    expect(professoresDaModalidade({ profissional: laura, horarios: [] }, "2026-12-22")).toBe("Laura");
+    expect(professoresDaModalidade({ profissional: laura, horarios: [{ instrutores: [] }, { instrutores: [caroline] }] }, "2026-12-22")).toBe("Laura · Caroline");
+    expect(professoresDaModalidade({ profissional: null, horarios: [] }, "2026-12-22")).toBeNull();
+  });
+  it("instrutor do horário vale no lugar do responsável, sem repetir nem contar horário encerrado", () => {
+    const fim = new Date("2026-12-01T00:00:00Z");
+    const horarios = [{ instrutores: [caroline] }, { instrutores: [caroline] }, { instrutores: [{ nome: "Antigo" }], dataFim: fim }];
+    expect(professoresDaModalidade({ profissional: laura, horarios }, "2026-12-22")).toBe("Caroline");
   });
 });
 

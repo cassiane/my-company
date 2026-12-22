@@ -40,6 +40,7 @@ export function Chamada({
   capacidade,
   linhas: linhasIniciais,
   alunos,
+  valorExperimental,
   somenteLeitura,
 }: {
   turmaId: string;
@@ -48,6 +49,8 @@ export function Chamada({
   capacidade: number | null;
   linhas: LinhaChamada[];
   alunos: { id: string; nome: string }[];
+  /** Valor da aula experimental no cadastro da modalidade ("" = não informado). */
+  valorExperimental: string;
   /** Aula de outro professor: mostra a lista sem deixar mudar. */
   somenteLeitura: boolean;
 }) {
@@ -60,7 +63,7 @@ export function Chamada({
   const [telefone, setTelefone] = useState("");
   const [tipo, setTipo] = useState<TipoInclusao>("experimental");
   const comValor = tipo !== "avulso";
-  const [valor, setValor] = useState("");
+  const [valor, setValor] = useState(valorExperimental);
   const [erroInclusao, setErroInclusao] = useState<string | null>(null);
   const [incluindo, setIncluindo] = useState(false);
   const [pendente, iniciar] = useTransition();
@@ -105,7 +108,7 @@ export function Chamada({
     setEscolhido(null);
     setNomeDigitado("");
     setTelefone("");
-    setValor("");
+    setValor(valorExperimental);
     setTipo("experimental");
     setErroInclusao(null);
   }
@@ -185,7 +188,7 @@ export function Chamada({
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ display: "block", textTransform: "uppercase", lineHeight: 1.2 }}>
                   {l.experimental || l.particular
-                    ? `Aula ${l.particular ? "particular" : "experimental"}${l.valorCentavos ? ` · R$ ${(l.valorCentavos / 100).toFixed(2).replace(".", ",")}` : l.valorCentavos === 0 ? " · gratuita" : ""}`
+                    ? `Aula ${l.particular ? "particular" : "experimental"}${l.valorCentavos ? ` · R$ ${(l.valorCentavos / 100).toFixed(2).replace(".", ",")}` : l.valorCentavos === 0 ? " · gratuita" : " · valor a combinar"}${l.agendada ? " · marcada pelo aluno" : ""}`
                     : l.reposicao ? "Reposição (só nesta aula)" : l.avulso ? "Avulso (só nesta aula)" : "Matriculado"}
                 </Typography>
                 <Typography sx={{ fontWeight: 500, overflowWrap: "anywhere" }}>{l.nome}</Typography>
@@ -253,7 +256,11 @@ export function Chamada({
               size="small"
               color="primary"
               value={tipo}
-              onChange={(_, v: TipoInclusao | null) => v && setTipo(v)}
+              onChange={(_, v: TipoInclusao | null) => {
+                if (!v) return;
+                setTipo(v);
+                setValor(v === "experimental" ? valorExperimental : "");
+              }}
             >
               <ToggleButton value="experimental">Experimental</ToggleButton>
               <ToggleButton value="particular">Particular</ToggleButton>

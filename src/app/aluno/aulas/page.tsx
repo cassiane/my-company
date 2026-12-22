@@ -124,6 +124,7 @@ function CartaoAula({ aula: a, agora, mostrarAluno }: { aula: AulaDoAluno; agora
         </Box>
         <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1, alignItems: "flex-start", flexShrink: 0 }}>
           {a.reposicaoId && <Chip size="small" color="primary" variant="outlined" label="Reposição" />}
+          {a.experimental && <Chip size="small" color="secondary" label="Experimental" />}
           {a.presente === true && <Chip size="small" color="success" icon={<CheckCircle />} label="Presença confirmada" />}
           {a.presente === false && <Chip size="small" color="error" variant="outlined" label="Falta" />}
           {a.presente === null && a.checkin && <Chip size="small" color="success" variant="outlined" icon={<CheckCircle />} label="Check-in feito" />}

@@ -102,7 +102,7 @@ export default async function AgendaPage({
       turmaId: { in: [...new Set(horarios.map((h) => h.turmaId))] },
       data: { gte: textoParaData(semana[0])!, lte: textoParaData(semana[6])! },
     },
-    select: { turmaId: true, data: true, hora: true, presente: true },
+    select: { turmaId: true, data: true, hora: true, presente: true, experimental: true },
   });
   const compromissos = await db.compromisso.findMany({
     where: { usuarioId: usuario.usuarioId, data: { gte: textoParaData(semana[0])!, lte: textoParaData(semana[6])! } },
@@ -113,22 +113,24 @@ export default async function AgendaPage({
       .filter((c) => c.data.toISOString().slice(0, 10) === d)
       .map((c) => ({ id: c.id, titulo: c.titulo, horaInicio: c.horaInicio, horaFim: c.horaFim, observacoes: c.observacoes }));
 
-  const contagem = new Map<string, { presentes: number }>();
+  const contagem = new Map<string, { presentes: number; experimentais: number }>();
   for (const p of presencas) {
     const k = chaveAula(p.turmaId, p.data.toISOString().slice(0, 10), p.hora);
-    const c = contagem.get(k) ?? { presentes: 0 };
+    const c = contagem.get(k) ?? { presentes: 0, experimentais: 0 };
+    if (p.experimental) c.experimentais++;
     if (p.presente) c.presentes++;
     contagem.set(k, c);
   }
 
   const aulas = (d: string) =>
     aulasDoDia(horarios, d).map((h) => {
-      const c = contagem.get(chaveAula(h.turmaId, d, h.horaInicio)) ?? { presentes: 0 };
+      const c = contagem.get(chaveAula(h.turmaId, d, h.horaInicio)) ?? { presentes: 0, experimentais: 0 };
       return {
         ...h,
         dia: d,
         inscritos: ocupados(h.turmaId, d, h.horaInicio, h.id),
         presentes: c.presentes,
+        experimentais: c.experimentais,
         vagasAula: h.vagas ?? h.turma.capacidade,
         professores: h.instrutores.length ? h.instrutores.map((i) => i.nome).join(" · ") : (h.turma.profissional?.nome ?? null),
       };
@@ -254,6 +256,7 @@ type Aula = {
   horaFim: string | null;
   inscritos: number;
   presentes: number;
+  experimentais: number;
   vagasAula: number | null;
   professores: string | null;
   turma: { id: string; nome: string; capacidade: number | null; profissional: { nome: string } | null };
@@ -336,6 +339,7 @@ function ListaDoDia({ aulas, compromissos, compacta = false }: { aulas: Aula[]; 
                         {a.horaFim ? `–${a.horaFim}` : ""}
                       </Typography>
                     </Stack>
+                    {a.experimentais > 0 && <Chip size="small" color="secondary" label={a.experimentais > 1 ? `${a.experimentais} experimentais` : "1 experimental"} />}
                     <Stack direction="row" spacing={0.5}>
                       {a.presentes > 0 && (
                         <Chip size="small" color="success" variant="outlined" icon={<CheckCircleOutline />} label={a.presentes} title="Presentes" />
