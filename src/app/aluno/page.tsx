@@ -11,7 +11,7 @@ import ScheduleOutlined from "@mui/icons-material/ScheduleOutlined";
 import { corDaTurma, hojeSP } from "@/lib/agenda";
 import { db } from "@/lib/db";
 import { enderecoFoto } from "@/lib/fotoTurma";
-import { resumoHorarios } from "@/lib/modalidades";
+import { horariosDaModalidade, professoresDaModalidade } from "@/lib/modalidades";
 import { exigirAluno } from "@/lib/sessao";
 import { SeloBeta } from "@/components/SeloBeta";
 import { BotaoLink, Cabecalho, Vazio } from "@/components/ui";
@@ -46,10 +46,8 @@ export default async function InicioAlunoPage() {
         <Grid container spacing={2}>
           {turmas.map((t) => {
             const foto = enderecoFoto(`/aluno/modalidade/${t.id}/foto`, t.foto);
-            const horarios = resumoHorarios(t.horarios, hoje);
-            const instrutores = [...new Set(t.horarios.flatMap((h) => h.instrutores.map((i) => i.nome)))];
-            const professores = instrutores.length ? instrutores.join(" · ") : t.profissional?.nome;
-            const linhas = horarios.length ? horarios : t.diasHorario ? [t.diasHorario] : [];
+            const professores = professoresDaModalidade(t, hoje);
+            const linhas = horariosDaModalidade(t, hoje);
             return (
               <Grid key={t.id} size={{ xs: 12, sm: 6, lg: 4 }}>
                 <Card variant="outlined" sx={{ height: "100%" }}>

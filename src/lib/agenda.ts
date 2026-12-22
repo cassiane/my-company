@@ -79,6 +79,7 @@ export interface Horario {
   horaInicio: string;
   horaFim: string | null;
   quinzenal?: boolean;
+  mensal?: boolean;
   dataInicio?: Date | null;
   dataFim?: Date | null;
 }
@@ -91,9 +92,22 @@ export function semanasEntre(de: string, ate: string): number {
   return Math.round(ms / (7 * 24 * 60 * 60 * 1000));
 }
 
+/** 1 a 4 = 1ª a 4ª vez do dia da semana no mês; 5 = a quinta. */
+export function semanaDoMes(dia: string): number {
+  return Math.ceil(Number(dia.slice(8, 10)) / 7);
+}
+
+/** `dia` cai na mesma semana do mês que a primeira aula a partir de `ini`? Na 5ª, vale a última do mês. */
+function mesmaSemanaDoMes(ini: string, dia: string): boolean {
+  const primeira = somarDias(ini, (diaDaSemana(dia) - diaDaSemana(ini) + 7) % 7);
+  const semana = semanaDoMes(primeira);
+  return semana === 5 ? somarDias(dia, 7).slice(0, 7) !== dia.slice(0, 7) : semanaDoMes(dia) === semana;
+}
+
 /**
  * true se o horário tem aula no dia: mesmo dia da semana, dentro da vigência
- * e, se for quinzenal, numa semana par contando da semana da data de início.
+ * e, se for quinzenal, numa semana par contando da semana da data de início;
+ * se for mensal, na mesma semana do mês da primeira aula (ex.: todo 2º sábado).
  */
 export function aconteceNoDia(h: Horario, dia: string): boolean {
   if (h.diaSemana !== diaDaSemana(dia)) return false;
@@ -101,6 +115,7 @@ export function aconteceNoDia(h: Horario, dia: string): boolean {
   if (ini && dia < ini) return false;
   if (h.dataFim && dia > paraDia(h.dataFim)) return false;
   if (h.quinzenal && ini && semanasEntre(ini, dia) % 2 !== 0) return false;
+  if (h.mensal && ini && !mesmaSemanaDoMes(ini, dia)) return false;
   return true;
 }
 

@@ -75,7 +75,7 @@ model Turma {
   id                  String           @id @default(cuid())
   nome                String
   descricao           String?
-  diasHorario         String? // ex.: "Seg e Qua, 18h–19h"
+  diasHorario         String? // texto antigo; os horários agora ficam em HorarioTurma (agenda)
   ativa               Boolean          @default(true)
   // Número de vagas por aula (opcional). Aparece na agenda como "alunos/vagas".
   capacidade          Int?
@@ -306,6 +306,7 @@ model HorarioTurma {
   horaFim            String? // "HH:MM"
   // Cadastro pelo assistente "Nova aula" (todos opcionais; sem eles vale o da turma).
   quinzenal          Boolean            @default(false) // true = semana sim, semana não, contando da dataInicio
+  mensal             Boolean            @default(false) // true = uma vez por mês, na mesma semana do mês da primeira aula (ex.: 2º sábado)
   dataInicio         DateTime?          @db.Date // vigência: a partir de
   dataFim            DateTime?          @db.Date // vigência: até (vazio = sem fim)
   vagas              Int? // vagas desta aula (vazio = vagas da turma)

@@ -93,6 +93,14 @@ describe("aulas recorrentes (Nova aula)", () => {
     expect(aconteceNoDia(h, "2026-12-10")).toBe(false); // quinta
   });
 
+  it("mensal: mesma semana do mês da primeira aula", () => {
+    const base = { id: "h", turmaId: "t", diaSemana: 6, horaInicio: "10:00", horaFim: null, mensal: true };
+    // 08/01/2027 é sexta: a primeira aula é no 2º sábado, dia 9.
+    expect(proximasAulas({ ...base, dataInicio: new Date("2027-01-08T00:00:00Z") }, "2027-01-01", 3)).toEqual(["2027-01-09", "2027-02-13", "2027-03-13"]);
+    // 5º sábado: vale o último sábado de cada mês.
+    expect(proximasAulas({ ...base, dataInicio: new Date("2027-01-30T00:00:00Z") }, "2027-01-01", 3)).toEqual(["2027-01-30", "2027-02-27", "2027-03-27"]);
+  });
+
   it("quinzenal: semana sim, semana não, contando da semana de início", () => {
     // início numa segunda (07/12); aula às quartas
     const h = { ...base, quinzenal: true, dataInicio: new Date("2026-12-07T00:00:00Z") };

@@ -39,6 +39,7 @@ type HorarioLista = {
   horaInicio: string;
   horaFim: string | null;
   quinzenal?: boolean;
+  mensal?: boolean;
   dataInicio?: Date | null;
   dataFim?: Date | null;
   vagas?: number | null;
@@ -50,6 +51,7 @@ type HorarioLista = {
 function detalhes(h: HorarioLista): string {
   const partes: string[] = [];
   if (h.quinzenal) partes.push("Quinzenal");
+  if (h.mensal) partes.push("Mensal");
   if (h.dataInicio && h.dataFim) partes.push(`${formatarData(h.dataInicio)} a ${formatarData(h.dataFim)}`);
   else if (h.dataFim) partes.push(`até ${formatarData(h.dataFim)}`);
   if (h.vagas) partes.push(`${h.vagas} vagas${h.vagasExperimentais ? ` (${h.vagasExperimentais} exp.)` : ""}`);
