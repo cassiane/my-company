@@ -12,17 +12,21 @@ import { cabeNoCadastro, frequenciaDe, horariosVigentes, type HorarioAgenda } fr
 import { resumoHorarios } from "@/lib/modalidades";
 import { CampoFoto } from "@/components/CampoFoto";
 import { LinkTexto } from "@/components/ui";
+import { CampoCategoria } from "./CampoCategoria";
 import { CampoDiasHora } from "./CampoDiasHora";
 
 export function TurmaCampos({
   turma,
   profissionais,
+  categorias,
   mostrarValor,
   foto = null,
   horarios = [],
 }: {
   turma?: Turma;
   profissionais: { id: string; nome: string }[];
+  /** Categorias já usadas. */
+  categorias: string[];
   mostrarValor: boolean;
   /** Endereço da foto atual. */
   foto?: string | null;
@@ -35,6 +39,9 @@ export function TurmaCampos({
     <Grid container spacing={2}>
       <Grid size={12}>
         <TextField id="nome" name="nome" label="Nome" required defaultValue={turma?.nome} placeholder="Ex.: Ballet Infantil" />
+      </Grid>
+      <Grid size={12}>
+        <CampoCategoria atual={turma?.categoria ?? ""} categorias={categorias} />
       </Grid>
       <Grid size={12}>
         {cabeNoCadastro(vigentes) ? (

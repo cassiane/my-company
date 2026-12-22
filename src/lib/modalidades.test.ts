@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FOTO_MAX_BYTES, horariosDaModalidade, professoresDaModalidade, resumoHorarios, validarFoto } from "./modalidades";
+import { categoriaExistente, FOTO_MAX_BYTES, horariosDaModalidade, professoresDaModalidade, resumoHorarios, validarFoto } from "./modalidades";
 
 const h = (diaSemana: number, horaInicio: string, horaFim: string | null = null, dataFim: Date | null = null) => ({ diaSemana, horaInicio, horaFim, dataFim });
 
@@ -54,5 +54,13 @@ describe("validarFoto", () => {
     expect(validarFoto({ size: 1000, type: "image/jpeg" })).toBeNull();
     expect(validarFoto({ size: 1000, type: "image/svg+xml" })).toMatch(/JPG/);
     expect(validarFoto({ size: FOTO_MAX_BYTES + 1, type: "image/png" })).toMatch(/3 MB/);
+  });
+});
+
+describe("categoriaExistente", () => {
+  it("usa a grafia que já existe, sem criar categoria repetida", () => {
+    expect(categoriaExistente("  kangôo ", ["Ballet", "Kangoo"])).toBe("Kangoo");
+    expect(categoriaExistente("Jazz   Adulto", ["Kangoo"])).toBe("Jazz Adulto");
+    expect(categoriaExistente("  ", ["Kangoo"])).toBeNull();
   });
 });

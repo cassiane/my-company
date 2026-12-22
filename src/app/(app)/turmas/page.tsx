@@ -63,6 +63,7 @@ export default async function TurmasPage({ searchParams }: { searchParams: Promi
               <LinkTexto href={`/turmas/${t.id}`}>{t.nome}</LinkTexto>
               {!t.ativa && <Situacao ativo={false} nao="Inativa" />}
             </Stack>
+            {t.categoria && <Typography variant="body2" color="text.secondary">Categoria: {t.categoria}</Typography>}
             {/* No celular a coluna Professor some: o nome vai embaixo da modalidade. */}
             {professores && <Typography variant="body2" color="text.secondary" sx={{ display: { md: "none" } }}>{professores}</Typography>}
           </Box>,

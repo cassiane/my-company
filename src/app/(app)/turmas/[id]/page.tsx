@@ -11,11 +11,13 @@ import { Formulario } from "@/components/Formulario";
 import { BotaoExcluir } from "@/components/BotaoExcluir";
 import { Cabecalho, Cartao, LinkTexto } from "@/components/ui";
 import { TurmaCampos } from "../TurmaCampos";
+import { listarCategorias } from "../categorias";
 import { atualizarTurma, excluirTurma } from "../actions";
 
 export default async function EditarTurmaPage({ params }: { params: Promise<{ id: string }> }) {
   const usuario = await exigirFinanceiro();
   const { id } = await params;
+  const categorias = await listarCategorias();
   const turma = await db.turma.findUnique({
     where: { id },
     include: {
@@ -44,7 +46,7 @@ export default async function EditarTurmaPage({ params }: { params: Promise<{ id
       </Cabecalho>
       <Cartao>
         <Formulario acao={atualizarTurma.bind(null, id)}>
-          <TurmaCampos turma={turma} profissionais={profissionais} mostrarValor horarios={turma.horarios} foto={enderecoFoto(`/turmas/${id}/foto`, turma.foto)} />
+          <TurmaCampos turma={turma} profissionais={profissionais} categorias={categorias} mostrarValor horarios={turma.horarios} foto={enderecoFoto(`/turmas/${id}/foto`, turma.foto)} />
         </Formulario>
       </Cartao>
       <Paper sx={{ p: { xs: 2, sm: 3 }, mt: 2, maxWidth: 720 }}>

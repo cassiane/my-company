@@ -5,7 +5,7 @@
 | Cadastro | O que guarda |
 |---|---|
 | **Aluno** | nome, data de nascimento, responsável, telefone, e-mail, observações, ativo, valor padrão da mensalidade |
-| **Turma** | nome, descrição, dias/horário, ativa, profissional responsável (opcional) |
+| **Turma** | nome, categoria (o aluno repõe entre turmas da mesma categoria), descrição, dias/horário, ativa, profissional responsável (opcional) |
 | **Matrícula** | liga aluno ↔ turma (um aluno pode estar em várias turmas) |
 | **Profissional** | nome, função, CPF, telefone, e-mail, ativo |
 | **Entrada** (mensalidade) | aluno, turma (opcional), mês de referência, data do pagamento, valor, forma de pagamento, observações |

@@ -20,7 +20,7 @@ export default async function ReporPage({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const r = await db.reposicao.findFirst({
     where: { id, alunoId: { in: alunos.map((a) => a.id) } },
-    include: { turma: { select: { nome: true } }, aluno: { select: { nome: true } }, destino: { include: { turma: { select: { nome: true } } } } },
+    include: { turma: { select: { nome: true, categoria: true } }, aluno: { select: { nome: true } }, destino: { include: { turma: { select: { nome: true } } } } },
   });
   if (!r) notFound();
   const agora = agoraSP();
@@ -29,6 +29,7 @@ export default async function ReporPage({ params }: { params: Promise<{ id: stri
   const encerrada = !!destino && (r.destino!.presente !== null || jaComecou(destino, agora));
   const opcoes = encerrada ? [] : await opcoesReposicao(r.alunoId, origem);
   const limite = diaBr(fimDoMes(origem.dia)).slice(0, 5);
+  const onde = r.turma.categoria ?? r.turma.nome;
   const dias = [...new Set(opcoes.map((o) => o.dia))];
 
   return (
@@ -40,7 +41,7 @@ export default async function ReporPage({ params }: { params: Promise<{ id: stri
         {destino && <Typography sx={{ mt: 0.5 }}>Reposição: <b>{destino.nome}</b>, {dataHora(destino.dia, destino.hora)}</Typography>}
         {!encerrada && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            Você pode repor em outro horário de {r.turma.nome} até {limite}, dentro do mesmo mês.
+            Você pode repor em outro horário de {onde} até {limite}, dentro do mesmo mês.
           </Typography>
         )}
         <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1, mt: 2 }}>
@@ -54,7 +55,7 @@ export default async function ReporPage({ params }: { params: Promise<{ id: stri
       {encerrada ? (
         <Alert severity="info">Esta reposição já aconteceu.</Alert>
       ) : dias.length === 0 ? (
-        <Paper><Vazio>Não há outro horário de {r.turma.nome} com vaga até {limite}. Fale com a escola.</Vazio></Paper>
+        <Paper><Vazio>Não há outro horário de {onde} com vaga até {limite}. Fale com a escola.</Vazio></Paper>
       ) : (
         <Stack spacing={2}>
           <Typography variant="h6" component="h2">{destino ? "Trocar por outra aula" : "Aulas com vaga"}</Typography>
@@ -74,7 +75,7 @@ export default async function ReporPage({ params }: { params: Promise<{ id: stri
                         </Typography>
                       </Box>
                       <BotaoAcao
-                        acao={escolherReposicao.bind(null, id, o.dia, o.hora)}
+                        acao={escolherReposicao.bind(null, id, o.turmaId, o.dia, o.hora)}
                         variant="contained"
                         confirmar={{ titulo: "Confirmar reposição?", texto: `${o.turmaNome}, ${dataHora(o.dia, o.hora)}.`, botao: "Confirmar" }}
                       >

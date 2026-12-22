@@ -75,6 +75,8 @@ model Turma {
   id                   String           @id @default(cuid())
   nome                 String
   descricao            String?
+  // Modalidades da mesma categoria aceitam reposição entre si (vazio = só nela mesma).
+  categoria            String?
   diasHorario          String? // texto antigo; os horários agora ficam em HorarioTurma (agenda)
   ativa                Boolean          @default(true)
   // Número de vagas por aula (opcional). Aparece na agenda como "alunos/vagas".
@@ -94,6 +96,8 @@ model Turma {
   foto                 FotoTurma?
   criadoEm             DateTime         @default(now())
   atualizadoEm         DateTime         @updatedAt
+
+  @@index([categoria])
 }
 
 // Foto de apresentação da modalidade (tela inicial do aluno). Fica em tabela

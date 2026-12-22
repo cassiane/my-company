@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { reaisParaCentavos } from "@/lib/dinheiro";
 import { marcado, texto, textoOuNulo, type EstadoForm } from "@/lib/form";
 import { cabeNoCadastro, horariosVigentes, lerDiasEHora, planejarHorarios, type DiasEHora } from "@/lib/horariosModalidade";
-import { validarFoto } from "@/lib/modalidades";
+import { categoriaExistente, validarFoto } from "@/lib/modalidades";
 import { exigirAdmin, exigirFinanceiro } from "@/lib/sessao";
 
 function lerCapacidade(valor: string): number | null {
@@ -45,6 +45,12 @@ function lerTurma(form: FormData, podeValor: boolean) {
       ...(experimentalCentavos !== undefined && { experimentalCentavos }),
     },
   } as const;
+}
+
+/** Categoria do formulário, na grafia já usada por outra modalidade. */
+async function lerCategoria(form: FormData, turmaId?: string) {
+  const outras = await db.turma.findMany({ where: { categoria: { not: null }, ...(turmaId && { id: { not: turmaId } }) }, distinct: ["categoria"], select: { categoria: true } });
+  return categoriaExistente(texto(form, "categoria"), outras.map((t) => t.categoria!));
 }
 
 /** Foto enviada no formulário (null = nenhuma nova). */
@@ -116,8 +122,9 @@ export async function criarTurma(_: EstadoForm, form: FormData): Promise<EstadoF
   if ("erro" in f) return { erro: f.erro };
   const h = lerHorarios(form);
   if ("erro" in h) return { erro: h.erro };
+  const categoria = await lerCategoria(form);
   await db.$transaction(async (tx) => {
-    const turma = await tx.turma.create({ data: { ...lido.dados, ...(f.foto && { foto: { create: f.foto } }) } });
+    const turma = await tx.turma.create({ data: { ...lido.dados, categoria, ...(f.foto && { foto: { create: f.foto } }) } });
     if (h.valor) await gravarHorarios(tx, turma.id, h.valor);
   });
   atualizarTelas();
@@ -132,11 +139,12 @@ export async function atualizarTurma(id: string, _: EstadoForm, form: FormData):
   if ("erro" in f) return { erro: f.erro };
   const h = lerHorarios(form);
   if ("erro" in h) return { erro: h.erro };
+  const categoria = await lerCategoria(form, id);
   const erro = await db.$transaction(async (tx) => {
     // Os horários vêm primeiro: se houver erro, nada é gravado.
     const problema = h.valor === undefined ? null : await gravarHorarios(tx, id, h.valor);
     if (problema) return problema;
-    await tx.turma.update({ where: { id }, data: lido.dados });
+    await tx.turma.update({ where: { id }, data: { ...lido.dados, categoria } });
     if (f.foto) await tx.fotoTurma.upsert({ where: { turmaId: id }, create: { turmaId: id, ...f.foto }, update: f.foto });
     else if (marcado(form, "removerFoto")) await tx.fotoTurma.deleteMany({ where: { turmaId: id } });
     return null;
