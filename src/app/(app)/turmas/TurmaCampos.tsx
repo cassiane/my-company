@@ -94,22 +94,19 @@ export function TurmaCampos({
           />
         </Grid>
       )}
-      {mostrarValor &&
-        ([
-          ["mensalidade2x", "Mensalidade de 2x na semana", turma?.mensalidade2xCentavos],
-          ["mensalidade3x", "Mensalidade de 3x ou mais", turma?.mensalidade3xCentavos],
-        ] as const).map(([nome, rotulo, valor]) => (
-          <Grid key={nome} size={{ xs: 12, sm: 6 }}>
-            <TextField
-              id={nome}
-              name={nome}
-              label={rotulo}
-              defaultValue={centavosParaCampo(valor)}
-              helperText="Opcional. Conta os horários da matrícula, somando as modalidades da mesma categoria."
-              slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
-            />
-          </Grid>
-        ))}
+      {mostrarValor && (
+        <Grid size={{ xs: 12, sm: 6 }}>
+          <TextField
+            id="mensalidade2x"
+            name="mensalidade2x"
+            label="Mensalidade de 2x na semana"
+            placeholder="220,00"
+            defaultValue={centavosParaCampo(turma?.mensalidade2xCentavos)}
+            helperText="Opcional. Com ela, 3x ou mais custa o valor de 1x por aula, com 10% de desconto. Contam as aulas da mesma categoria."
+            slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
+          />
+        </Grid>
+      )}
       {mostrarValor && (
         <Grid size={{ xs: 12, sm: 6 }}>
           <TextField

@@ -16,8 +16,8 @@ Valores em dinheiro ficam em **centavos** (R$ 150,00 = 15000) para não perder c
 
 ## Mensalidade
 
-- Cada turma tem um valor só ou valores por aulas na semana (1x, 2x, 3x ou mais), contadas pelos horários da matrícula. Turmas da mesma categoria contam juntas e dividem o valor (Kangoo 2x = R$ 220; uma aula com cada professora = R$ 110 em cada turma).
-- Com 3 aulas ou mais na semana, em turmas de categorias diferentes, há 10% de desconto sobre a soma. Ele já entra no valor de cada mensalidade, antes do rateio.
+- Cada turma tem um valor só ou valores por aulas na semana (1x e 2x; de 3x em diante, o de 1x por aula), contadas pelos horários da matrícula. Turmas da mesma categoria contam juntas e dividem o valor (Kangoo 2x = R$ 220; uma aula com cada professora = R$ 110 em cada turma).
+- Com 3 aulas ou mais na semana, há 10% de desconto sobre a soma das mensalidades (Kangoo 3x = 3 × R$ 145 − 10% = R$ 391,50). Uma turma só, de valor único, não tem desconto. Ele já entra no valor de cada mensalidade, antes do rateio.
 
 ## Relatório
 
